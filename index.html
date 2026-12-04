@@ -84,6 +84,11 @@ html[dir=rtl] .hero .acts .chip{padding:0 14px 0 6px}
 .dm .none{color:var(--muted);padding:18px 0}
 .dm .top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .back{margin-top:6px}
+.crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9rem;color:var(--muted);margin-top:6px}
+.crumbs a{color:var(--g);text-decoration:none}
+.crumbs a:hover{text-decoration:underline}
+.crumbs .sep{opacity:.5}
+.crumbs b{color:var(--ink)}
 .soon-box{margin-top:22px;border:1px dashed var(--line);border-radius:24px;padding:40px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--muted)}
 .soon-box p{margin:0}
 #dm-list{overflow-x:auto;max-width:100%}
@@ -176,18 +181,18 @@ main.home{max-width:1240px}
 <div class="secs" id="grid"></div>
 </main>
 <main class="home hidden" id="tp">
-<button class="tm-btn back" id="btnBack2" type="button"></button>
+<div class="crumbs" id="btnBack2"></div>
 <div class="secs" id="tgrid" style="margin-top:18px"></div>
 <div class="empty" id="empty"></div>
 </main>
 <main class="home hidden" id="sr"><div id="sr-body"></div></main>
 <main class="home hidden" id="db">
-<button class="tm-btn back" id="btnBack3" type="button"></button>
+<div class="crumbs" id="btnBack3"></div>
 <h1 id="db-h" style="margin-top:18px">Dashboard</h1>
 <div class="soon-box"><div class="sec-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg></div><p id="db-p"></p></div>
 </main>
 <main class="home dm hidden" id="dm">
-<button class="tm-btn back" id="btnBack" type="button"></button>
+<div class="crumbs" id="btnBack"></div>
 <h1 id="dm-h" style="margin-top:18px"></h1>
 <p class="sub" id="dm-p"></p>
 <div class="req" id="req"><div class="req-h"><b id="req-t"></b><label class="area"><span id="area-l"></span><input id="area" type="text" maxlength="12" placeholder="1B03" autocomplete="off"></label></div><p class="req-hint" id="req-hint"></p><div id="req-list"></div></div>
@@ -202,7 +207,7 @@ main.home{max-width:1240px}
 <script>
 /* To add a tool: add one entry to TOOLS with its texts in both languages. Nothing else to change. */
 var UI={
- ar:{dir:"rtl",toggle:"English",search:"ابحث عن أداة",
+ ar:{dir:"rtl",toggle:"English",home:"الرئيسية",search:"ابحث عن أداة",
   intro:"All In One",
   badge:"يعمل دون اتصال بالإنترنت",vc:"بطاقات",vg:"شبكة",vl:"قائمة",
   rqT:"الملفات المطلوبة",rqArea:"منطقتك",rqHint:"اسحب كل ملف إلى مكانه، أو أضفها كلها معًا. لمنطقتك فقط.",rqOk:"تم",rqNo:"ارفع",srApp:"التطبيق",srSheets:"الشيتات",srNone:"لا نتائج",srBusy:"جارٍ البحث...",srPage:"صفحة",srTool:"أداة",srItem:"قسم",srMore:"نتيجة إضافية",srUnread:"لا يمكن البحث في",soon:"قريبًا",data:"رفع ملفات البيانات",dmH:"مدير البيانات",back:"→ الرئيسية",
@@ -212,7 +217,7 @@ var UI={
   dmNote:"تُحفظ الملفات على هذا الجهاز فقط.",
   stored:"المحفوظ:",files:"ملفات",statNone:"لا توجد ملفات",statN:"ملفات محفوظة",saveErr:"تعذّر الحفظ. افتح الموقع في كروم خارج التصفح الخفي وأعد المحاولة.",noPersist:"قد يحذف المتصفح الملفات عند امتلاء التخزين.",tools:"الأدوات",open:"افتح ←",
   empty:"لا توجد أداة مطابقة لبحثك.",foot:""},
- en:{dir:"ltr",toggle:"العربية",search:"Search tools",
+ en:{dir:"ltr",toggle:"العربية",home:"Home",search:"Search tools",
   intro:"All In One",
   badge:"Works offline",vc:"Cards",vg:"Grid",vl:"List",
   rqT:"Required files",rqArea:"Your area",rqHint:"Drop each file on its row, or add all at once. Your area only.",rqOk:"Done",rqNo:"Upload",srApp:"App",srSheets:"Sheets",srNone:"No results",srBusy:"Searching...",srPage:"Page",srTool:"Tool",srItem:"Section",srMore:"more results",srUnread:"Cannot search",soon:"Coming soon",data:"Upload data files",dmH:"Data manager",back:"\u2190 Home",
@@ -226,8 +231,12 @@ var UI={
 var TOOLS=[
  {href:"TP_selectionset_tool.html",
   icon:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>',
-  ar:{tag:"نافيسووركس",name:"منشئ مجموعات التحديد",desc:"ملف مجموعات تحديد من رقم الدائرة أو من ملف إكسل."},
-  en:{tag:"Navisworks",name:"Selection Set Builder",desc:"Selection-set XML from a test pack number or an Excel sheet."}},
+  ar:{tag:"نافيسووركس",name:"By System Path",desc:"ملف مجموعات تحديد بمطابقة System Path من رقم الدائرة أو من ملف إكسل."},
+  en:{tag:"Navisworks",name:"By System Path",desc:"Selection-set XML matching System Path, from a test pack number or an Excel sheet."}},
+ {href:"TP_selectionset_spool.html",
+  icon:'<svg viewBox="0 0 24 24"><path d="M20.6 13.4L11 3.8A2 2 0 0 0 9.6 3.2H5a2 2 0 0 0-2 2v4.6c0 .5.2 1 .6 1.4l9.6 9.6a2 2 0 0 0 2.8 0l4.6-4.6a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+  ar:{tag:"نافيسووركس",name:"By Spool Name",desc:"ملف مجموعات تحديد بمطابقة Spool Name من Spool Dump."},
+  en:{tag:"Navisworks",name:"By Spool Name",desc:"Selection-set XML matching Spool Name, from the Spool Dump."}},
  {href:"TP_monitor_tool_no_index.html",
   icon:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
   ar:{tag:"المتابعة",name:"متابع حزم الاختبار",desc:"ملف متابعة لحزمة الاختبار."},
@@ -287,7 +296,8 @@ document.getElementById("lang").addEventListener("click",function(){L=L==="ar"?"
 var srT=0;q.addEventListener("input",function(){clearTimeout(srT);srT=setTimeout(doSearch,200)});
 
 var S=TM.store,$=function(i){return document.getElementById(i)};
-function dmText(){var u=UI[L];stat();$("btnBack").textContent=u.back;$("btnBack2").textContent=u.back;$("btnBack3").textContent=u.back;$("db-p").textContent=u.soon;$("dm-h").textContent="Data Files";$("dm-p").textContent=u.dmP;$("btnAdd").textContent=u.add;$("btnClearAll").textContent=u.clearAll;$("dm-note").textContent=u.dmNote;if(!$("dm").classList.contains("hidden"))dmList()}
+function trail(cur){return '<a href="#">'+UI[L].home+'</a> <span class="sep">/</span> <b>'+cur+'</b>'}
+function dmText(){var u=UI[L];stat();$("btnBack").innerHTML=trail("Data Files");$("btnBack2").innerHTML=trail(u.tools);$("btnBack3").innerHTML=trail("Dashboard");$("db-p").textContent=u.soon;$("dm-h").textContent="Data Files";$("dm-p").textContent=u.dmP;$("btnAdd").textContent=u.add;$("btnClearAll").textContent=u.clearAll;$("dm-note").textContent=u.dmNote;if(!$("dm").classList.contains("hidden"))dmList()}
 function fmtSize(n){return n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
 function fmtDate(t){try{return new Date(t).toLocaleString(L==="ar"?"ar-EG-u-nu-latn":"en-GB",{dateStyle:"medium",timeStyle:"short"})}catch(e){return new Date(t).toISOString().slice(0,16).replace("T"," ")}}
 var repName=null;
@@ -329,7 +339,7 @@ function showTp(on){$("sr").classList.add("hidden");$("db").classList.add("hidde
 function showDb(on){$("sr").classList.add("hidden");$("home").classList.toggle("hidden",on);$("db").classList.toggle("hidden",!on);$("tp").classList.add("hidden");$("dm").classList.add("hidden");if(location.hash!==(on?"#dashboard":""))history.replaceState(null,"",on?"#dashboard":location.pathname+location.search);window.scrollTo(0,0)}
 function showDm(on){$("sr").classList.add("hidden");$("db").classList.add("hidden");$("tp").classList.add("hidden");$("home").classList.toggle("hidden",on);$("dm").classList.toggle("hidden",!on);if(on){dmList();S.persist()}if(location.hash!==(on?"#data":""))history.replaceState(null,"",on?"#data":location.pathname+location.search);window.scrollTo(0,0)}
 
-$("btnBack").onclick=function(){showDm(false)};$("area").oninput=function(){try{localStorage.setItem("tm-area",this.value.trim().toUpperCase())}catch(e){}};$("btnBack2").onclick=function(){showTp(false)};$("btnBack3").onclick=function(){showDb(false)};
+$("btnBack").onclick=function(e){if(e.target.tagName==="A"){e.preventDefault();showDm(false)}};$("area").oninput=function(){try{localStorage.setItem("tm-area",this.value.trim().toUpperCase())}catch(e){}};$("btnBack2").onclick=function(e){if(e.target.tagName==="A"){e.preventDefault();showTp(false)}};$("btnBack3").onclick=function(e){if(e.target.tagName==="A"){e.preventDefault();showDb(false)}};
 $("btnAdd").onclick=function(){$("fileAdd").click()};
 $("fileAdd").onchange=function(e){var fs=[].slice.call(e.target.files);e.target.value="";showErr("");Promise.all(fs.map(function(f){return S.put(f)})).then(function(){return S.persist()}).then(function(p){if(p===false)showErr(UI[L].noPersist)}).catch(function(){showErr(UI[L].saveErr)}).then(dmList)};
 $("fileSlot").onchange=function(e){var f=e.target.files[0];e.target.value="";takeSlot(slotSel,f)};
