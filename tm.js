@@ -17,6 +17,7 @@ function bar(opts){
  if(document.getElementById("tm-bar"))return document.getElementById("tm-bar");
  var d=document.createElement("div");d.id="tm-bar";d.className="tm-bar";
  d.innerHTML='<div class="tm-bar-in"><a class="tm-logo" href="'+(opts&&opts.home||"index.html")+'">'+LOGO+'</a><div class="tm-slot" id="tm-slot"></div><button class="tm-btn tm-ic" id="tm-theme-btn" type="button" aria-label="Theme"></button>'+(opts&&opts.lang?'<button class="tm-btn tm-ic" id="tm-lang-btn" type="button" aria-label="Language" style="font-weight:700;font-size:.85rem">'+(LG==="en"?"\u0639":"EN")+'</button>':"")+'</div>';
+ if(opts&&opts.crumbs){var c=document.createElement("div");c.className="tm-crumbs";c.innerHTML=opts.crumbs.map(function(x,i){var t=LG==="en"?x[1]:x[0];return (i?'<span class="sep">/</span>':"")+(x[2]?'<a href="'+x[2]+'">'+t+'</a>':'<b class="cur">'+t+'</b>')}).join("");d.appendChild(c)}
  document.body.insertBefore(d,document.body.firstChild);
  var b=d.querySelector("#tm-theme-btn");b.innerHTML=icon(getTheme());
  b.addEventListener("click",function(){setTheme(getTheme()==="dark"?"light":"dark")});
