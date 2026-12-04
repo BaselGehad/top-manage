@@ -168,6 +168,44 @@ html[dir=rtl] a.navc .chev svg{transform:rotate(90deg)}
 main.home{max-width:1240px}
 
 @media(max-width:700px){#grid.secs{grid-template-columns:repeat(2,1fr);gap:12px}#grid a.navc .sec-ico{width:56px;height:56px}#grid a.navc .sec-h h3{font-size:1.05rem}#grid a.navc .sec-h{gap:12px}}
+/* Dashboard */
+#db .ov{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;height:340px;padding:4px 2px 12px;margin-top:14px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+#db .ov::-webkit-scrollbar{height:8px}#db .ov::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+#db .gc{flex:0 0 270px;scroll-snap-align:start;background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;overflow:hidden}
+#db .gc h4{margin:0 0 12px;color:var(--muted);font-size:.85rem;font-weight:600}
+#db .kp{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1}
+#db .k{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;justify-content:center}
+#db .k b{font-size:1.5rem;line-height:1.2;direction:ltr;text-align:start}#db .k span{color:var(--muted);font-size:.78rem}
+#db .k.fc b{color:var(--g)}#db .k.uc b{color:var(--warn)}#db .k.ts b{color:var(--ok)}
+#db .vb{flex:1;display:flex;align-items:flex-end;gap:8px;direction:ltr;padding-bottom:16px}
+#db .vc{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0}
+#db .vc u{display:block;flex:0 0 auto;width:100%;max-width:34px;background:linear-gradient(180deg,var(--g),var(--g2));border-radius:5px 5px 0 0}
+#db .vc i{font-style:normal;font-size:.68rem;color:var(--muted);direction:ltr;white-space:nowrap;transform:rotate(-50deg);transform-origin:center;margin-bottom:14px}
+#db .vc em{font-style:normal;font-size:.72rem;font-weight:700}
+#db .hb{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+#db .hr{display:grid;grid-template-columns:52px 1fr 112px;align-items:center;gap:8px;direction:ltr}
+#db .hr span{font-size:.8rem;font-weight:600}#db .hr em{font-style:normal;font-size:.78rem;color:var(--muted);text-align:end;white-space:nowrap}
+#db .hr .cb{height:14px;border-radius:5px;background:rgba(203,184,160,.3);overflow:hidden;display:flex}
+#db .cb u{display:block;height:100%;background:var(--g)}#db .cb u.s2{background:var(--sand)}
+#db .sr2{margin-top:18px}#db .sr2 input{width:100%;box-sizing:border-box;font-size:1.05rem;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--ink);outline:none;font-family:inherit}
+#db .sr2 input:focus{border-color:var(--g)}
+#db .res{margin-top:12px}
+#db .tp .th{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#db .tp h3{margin:0;font-size:1.15rem;direction:ltr;text-align:start}
+#db .st{font-size:.8rem;padding:3px 12px;border-radius:999px;font-weight:700;white-space:nowrap}
+#db .s1{background:var(--chip);color:var(--muted)}#db .s2{background:rgba(217,164,65,.2);color:var(--warn)}#db .s3{background:var(--over);color:var(--ok)}
+#db .pb{height:10px;border-radius:6px;background:var(--chip);margin:12px 0;overflow:hidden;direction:ltr}.pb u{display:block;height:100%;background:linear-gradient(90deg,var(--g),var(--g2))}
+#db .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
+#db .g div{direction:ltr;text-align:start}#db .g small{display:block;color:var(--muted);font-size:.78rem;direction:rtl;text-align:start}#db .g b{font-size:1.05rem}
+#db .dd{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;direction:ltr}.dd .chip{font-size:.8rem}
+#db .dt2{margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+#db .dt2 b{color:var(--ink);font-weight:600;direction:ltr;unicode-bidi:isolate}
+#db .sag{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+#db .sag .grp{border-inline-start:3px solid var(--muted);padding-inline-start:10px}
+#db .sag .g1{border-color:var(--g)}#db .sag .g2{border-color:var(--warn)}#db .sag .g3{border-color:var(--sand)}
+#db .sag .row{display:grid;grid-template-columns:64px 1fr 1fr;gap:8px;direction:ltr;font-size:.88rem;padding:2px 0}
+#db .sag .row b{font-weight:600}#db .sag .row span{color:var(--muted);text-align:end;direction:ltr}
+#db .dbmsg{margin-top:22px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -189,7 +227,10 @@ main.home{max-width:1240px}
 <main class="home hidden" id="db">
 <div class="crumbs" id="btnBack3"></div>
 <h1 id="db-h" style="margin-top:18px">Dashboard</h1>
-<div class="soon-box"><div class="sec-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg></div><p id="db-p"></p></div>
+<p class="dbmsg" id="db-msg"></p>
+<div class="ov" id="db-ov"></div>
+<div class="sr2"><input type="search" id="db-q" autocomplete="off"></div>
+<div class="res" id="db-res"></div>
 </main>
 <main class="home dm hidden" id="dm">
 <div class="crumbs" id="btnBack"></div>
@@ -210,7 +251,7 @@ var UI={
  ar:{dir:"rtl",toggle:"English",home:"الرئيسية",search:"ابحث عن أداة",
   intro:"All In One",
   badge:"يعمل دون اتصال بالإنترنت",vc:"بطاقات",vg:"شبكة",vl:"قائمة",
-  rqT:"الملفات المطلوبة",rqArea:"منطقتك",rqHint:"اسحب كل ملف إلى مكانه، أو أضفها كلها معًا. لمنطقتك فقط.",rqOk:"تم",rqNo:"ارفع",srApp:"التطبيق",srSheets:"الشيتات",srNone:"لا نتائج",srBusy:"جارٍ البحث...",srPage:"صفحة",srTool:"أداة",srItem:"قسم",srMore:"نتيجة إضافية",srUnread:"لا يمكن البحث في",soon:"قريبًا",data:"رفع ملفات البيانات",dmH:"مدير البيانات",back:"→ الرئيسية",
+  rqT:"الملفات المطلوبة",rqArea:"منطقتك",rqHint:"اسحب كل ملف إلى مكانه، أو أضفها كلها معًا. لمنطقتك فقط.",rqOk:"تم",rqNo:"ارفع",srApp:"التطبيق",srSheets:"الشيتات",srNone:"لا نتائج",srBusy:"جارٍ البحث...",srPage:"صفحة",srTool:"أداة",srItem:"قسم",srMore:"نتيجة إضافية",srUnread:"لا يمكن البحث في",soon:"قريبًا",dbPh:"رقم حزمة الاختبار",dbLoad:"جارٍ التحميل...",dbNo:"لا توجد حزمة بهذا الرقم",dbLen:"الطول",dbSp:"اسبولات",dbW:"لحامات",dbEr:"منصوبة",dbTest:"اختبار",dbRel:"تسليم",dbMiss:"ارفع في Data Files:",dbTotal:"الإجمالي",dbUc:"قيد الإنشاء",dbTs:"تم الاختبار",dbTps:"حزم الاختبار",dbLenC:"الطول (متر)",dbDiC:"Dia-inch (منفذ / إجمالي)",dbErC:"التركيب (اسبولات)",dbDiaC:"الأقطار (عدد اللحامات)",dbMatC:"الخامة (عدد الاسبولات)",dbSaC:"المناطق الفرعية (عدد الاسبولات)",dbSt:["لم تبدأ","قيد الإنشاء","تم الاختبار","FC","مسلَّمة"],data:"رفع ملفات البيانات",dmH:"مدير البيانات",back:"→ الرئيسية",
   dmP:"ارفع الجداول مرة واحدة، وتقرؤها الأدوات تلقائيًا.",
   add:"إضافة ملفات",clearAll:"حذف الكل",colName:"الملف",colSize:"الحجم",colAdded:"تاريخ الإضافة",replace:"استبدال",remove:"حذف",
   none:"لا توجد ملفات.",confirmClear:"حذف جميع الملفات المحفوظة؟",confirmRm:"حذف هذا الملف؟",
@@ -220,7 +261,7 @@ var UI={
  en:{dir:"ltr",toggle:"العربية",home:"Home",search:"Search tools",
   intro:"All In One",
   badge:"Works offline",vc:"Cards",vg:"Grid",vl:"List",
-  rqT:"Required files",rqArea:"Your area",rqHint:"Drop each file on its row, or add all at once. Your area only.",rqOk:"Done",rqNo:"Upload",srApp:"App",srSheets:"Sheets",srNone:"No results",srBusy:"Searching...",srPage:"Page",srTool:"Tool",srItem:"Section",srMore:"more results",srUnread:"Cannot search",soon:"Coming soon",data:"Upload data files",dmH:"Data manager",back:"\u2190 Home",
+  rqT:"Required files",rqArea:"Your area",rqHint:"Drop each file on its row, or add all at once. Your area only.",rqOk:"Done",rqNo:"Upload",srApp:"App",srSheets:"Sheets",srNone:"No results",srBusy:"Searching...",srPage:"Page",srTool:"Tool",srItem:"Section",srMore:"more results",srUnread:"Cannot search",soon:"Coming soon",dbPh:"Test pack number",dbLoad:"Loading...",dbNo:"No pack with this number",dbLen:"Length",dbSp:"Spools",dbW:"Welds",dbEr:"Erected",dbTest:"Test",dbRel:"Release",dbMiss:"Upload in Data Files:",dbTotal:"Total",dbUc:"Under construction",dbTs:"Tested",dbTps:"Test packs",dbLenC:"Length (m)",dbDiC:"Dia-inch (done / total)",dbErC:"Erection (spools)",dbDiaC:"Diameters (welds)",dbMatC:"Material (spools)",dbSaC:"Sub areas (spools)",dbSt:["Not started","Under construction","Tested","FC","Handed over"],data:"Upload data files",dmH:"Data manager",back:"\u2190 Home",
   dmP:"Upload sheets once. Tools read them automatically.",
   add:"Add files",clearAll:"Remove all",colName:"File",colSize:"Size",colAdded:"Added",replace:"Replace",remove:"Remove",
   none:"No files.",confirmClear:"Remove all stored files?",confirmRm:"Remove this file?",
@@ -297,7 +338,7 @@ var srT=0;q.addEventListener("input",function(){clearTimeout(srT);srT=setTimeout
 
 var S=TM.store,$=function(i){return document.getElementById(i)};
 function trail(cur){return '<a href="#">'+UI[L].home+'</a> <span class="sep">/</span> <b>'+cur+'</b>'}
-function dmText(){var u=UI[L];stat();$("btnBack").innerHTML=trail("Data Files");$("btnBack2").innerHTML=trail(u.tools);$("btnBack3").innerHTML=trail("Dashboard");$("db-p").textContent=u.soon;$("dm-h").textContent="Data Files";$("dm-p").textContent=u.dmP;$("btnAdd").textContent=u.add;$("btnClearAll").textContent=u.clearAll;$("dm-note").textContent=u.dmNote;if(!$("dm").classList.contains("hidden"))dmList()}
+function dmText(){var u=UI[L];stat();$("btnBack").innerHTML=trail("Data Files");$("btnBack2").innerHTML=trail(u.tools);$("btnBack3").innerHTML=trail("Dashboard");$("dm-h").textContent="Data Files";$("dm-p").textContent=u.dmP;$("btnAdd").textContent=u.add;$("btnClearAll").textContent=u.clearAll;$("dm-note").textContent=u.dmNote;if(!$("dm").classList.contains("hidden"))dmList()}
 function fmtSize(n){return n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
 function fmtDate(t){try{return new Date(t).toLocaleString(L==="ar"?"ar-EG-u-nu-latn":"en-GB",{dateStyle:"medium",timeStyle:"short"})}catch(e){return new Date(t).toISOString().slice(0,16).replace("T"," ")}}
 var repName=null;
@@ -389,6 +430,117 @@ function doSearch(){
  }).catch(function(){var st=$("sr-st");if(st)st.textContent=u.srNone});
 }
 stat();
+/* ---------------- Dashboard ---------------- */
+var DBD={packs:null,loading:false,err:""};
+var GRP=[["g1",["A01","C01","R01","A04","A05","C04","R04"]],["g2",["A02","C02","R02","A06","A07","R05","C05"]],["g3",["A03","C03","R03","A08","A09","R06","C06"]]];
+function dN(s){return String(s==null?"":s).toLowerCase().replace(/[^a-z0-9\u0621-\u064a]/g,"")}
+function dSer(v){if(v==null||v==="")return "";if(typeof v==="string"){var t=v.trim();if(t==="0"||t==="-"||t==="\u2014")return "";if(/^\d+(\.\d+)?$/.test(t))v=parseFloat(t);else return t}if(typeof v==="number"&&v>20000&&v<80000){var d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*864e5);return d.toISOString().slice(0,10)}return String(v)}
+function dNum(v){var n=parseFloat(v);return isNaN(n)?0:n}
+function dCell(r,i){return i===undefined||i<0?"":(r[i]==null?"":r[i])}
+function dHdr(rows,all){for(var i=0;i<Math.min(rows.length,60);i++){var j=rows[i].map(dN).join("|");if(all.every(function(re){return re.test(j)}))return i}return -1}
+function dPick(sheets,all){var best=null;(sheets||[]).forEach(function(s){if(dHdr(s.rows,all)>=0&&(!best||s.rows.length>best.rows.length))best=s});return best}
+function dCol(h,re){for(var c=0;c<h.length;c++)if(re.test(h[c]))return c;return -1}
+function dbFile(files,key,re){var sl=slots(),f=null;files.forEach(function(x){if(sl[key]===x.name)f=x});if(!f)files.forEach(function(x){if(!f&&re.test(x.name))f=x});return f}
+function dbShort(n){var m=/ptj-?0*(\d+)/i.exec(n||"");return m?m[1]:n}
+function dbState(d){if(d.rel)return 4;if(d.fc)return 3;if(d.ht)return 2;if(d.wd>0)return 1;return 0}
+function dbLoad(){
+ if(DBD.loading||DBD.packs)return;
+ DBD.loading=true;dbRender();
+ S.files().then(function(files){
+  var spF=dbFile(files,"spool",/spool/i),wdF=dbFile(files,"weld",/weld/i),tpF=dbFile(files,"tp",/technip|(^|[^a-z])tp([^a-z]|$)/i);
+  var miss=[];if(!spF)miss.push("Spool Dump");if(!wdF)miss.push("Weld Dump");if(!tpF)miss.push("TP Technip");
+  if(miss.length){DBD.err=UI[L].dbMiss+" "+miss.join("، ");DBD.loading=false;dbRender();return}
+  return Promise.all([TMS.load(spF),TMS.load(wdF),TMS.load(tpF)]).then(function(rr){
+   var sp=rr[0],wd=rr[1],tps=rr[2];
+   var packs={};
+   function pk(tp){tp=String(tp||"").trim();if(!tp)return null;if(!packs[tp])packs[tp]={id:tp,sh:dbShort(tp),ln:0,sp:0,wr:0,wd:0,diT:0,diD:0,lay:0,sent:0,er:0,mat:{},dz:{},sab:{},sa:"",ht:"",fc:"",rel:""};return packs[tp]}
+   /* Spool Dump: material + sub-area lengths */
+   var ss=dPick(sp,[/testpack/,/spool/]);
+   if(ss){var hr=dHdr(ss.rows,[/testpack/,/spool/]),h=ss.rows[hr].map(dN);
+    var cTp=dCol(h,/^testpackno$/),cPa=dCol(h,/^pdsarea$/),cMt=dCol(h,/^matrltype$/),cLn=dCol(h,/^spoollength$/),cRv=dCol(h,/^revisionstatus$/);
+    for(var i=hr+1;i<ss.rows.length;i++){var r=ss.rows[i],p=pk(dCell(r,cTp));if(!p)continue;
+     if(cRv>=0&&dN(dCell(r,cRv))==="cancelled")continue;
+     var mt=String(dCell(r,cMt)).trim()||"?";p.mat[mt]=(p.mat[mt]||0)+1;
+     var a=String(dCell(r,cPa)).trim();
+     if(a){var s=p.sab[a]||(p.sab[a]=[0,0]);s[0]+=dNum(dCell(r,cLn))}}}
+   /* Weld Dump: welds, diameters, sub-area dia-inch */
+   var ws=dPick(wd,[/weldno/,/weldcat/]);
+   if(ws){var hr2=dHdr(ws.rows,[/weldno/,/weldcat/]),h2=ws.rows[hr2].map(dN);
+    var wTp=dCol(h2,/^testpackno$/),wPa=dCol(h2,/^pdsarea$/),wFa=dCol(h2,/^diainchfactor$/),wDi=dCol(h2,/^diainch$/),wDt=dCol(h2,/^welddate$/),wRv=dCol(h2,/^revisionstatus$/);
+    for(var i=hr2+1;i<ws.rows.length;i++){var r=ws.rows[i],p=pk(dCell(r,wTp));if(!p)continue;
+     if(wRv>=0&&dN(dCell(r,wRv))==="cancelled")continue;
+     if(String(dCell(r,wFa)).trim().toUpperCase()!=="Y")continue;
+     p.wr++;if(String(dCell(r,wDt)).trim())p.wd++;
+     var di=dNum(dCell(r,wDi)),k=(Math.round(di*100)/100)+"\"",tk=String(dCell(r,wPa)).trim();
+     p.dz[k]=(p.dz[k]||0)+1;
+     if(tk){var s2=p.sab[tk]||(p.sab[tk]=[0,0]);s2[1]+=di}}}
+   /* TP sheet: status + quantities */
+   var ts=dPick(tps,[/testpackno/,/htest/]);
+   if(ts){var hr3=dHdr(ts.rows,[/testpackno/,/htest/]),h3=ts.rows[hr3].map(dN);
+    var tN=dCol(h3,/^testpackno$/),tTd=dCol(h3,/^totdia/),tDd=dCol(h3,/^donedia/),tSp=dCol(h3,/^totalspool/),tLy=dCol(h3,/^laydown/),tSn=dCol(h3,/^senttosite/),tEr=dCol(h3,/^erected/),tLn=dCol(h3,/^length/),tFc=dCol(h3,/^fc$/),tHt=dCol(h3,/^htest$/),tRl=-1;
+    for(var q=Math.max(tFc,0);q<h3.length;q++)if(h3[q]==="release"){tRl=q;break}
+    for(var i=hr3+1;i<ts.rows.length;i++){var r=ts.rows[i],nm=String(dCell(r,tN)).trim();if(!nm)continue;
+     var p=pk(nm);if(!p)continue;
+     p.sa=String(dCell(r,tN+1)).trim();
+     p.diT=dNum(dCell(r,tTd))+dNum(dCell(r,tTd+1));p.diD=dNum(dCell(r,tDd))+dNum(dCell(r,tDd+1));
+     p.sp=Math.round(dNum(dCell(r,tSp)));p.lay=Math.round(dNum(dCell(r,tLy)));p.sent=Math.round(dNum(dCell(r,tSn)));p.er=Math.round(dNum(dCell(r,tEr)));
+     p.ln=Math.round(dNum(dCell(r,tLn))*10)/10;
+     p.fc=dSer(dCell(r,tFc));p.ht=dSer(dCell(r,tHt));p.rel=dSer(dCell(r,tRl))}}
+   DBD.packs=Object.keys(packs).map(function(k){var p=packs[k];for(var a in p.sab)p.sab[a]=[Math.round(p.sab[a][0]*10)/10,Math.round(p.sab[a][1]*10)/10];return p}).sort(function(a,b){return b.ln-a.ln});
+   DBD.loading=false;dbRender();
+  });
+ }).catch(function(e){DBD.err=String(e&&e.message||e);DBD.loading=false;dbRender()});
+}
+function dbSag(d){
+ var pref=(d.id.split("-")[1]||""),used={},h='<div class="sag">';
+ GRP.forEach(function(g){var rows="";
+  g[1].slice().sort().forEach(function(s){var key=pref+s;if(!(key in d.sab))return;used[key]=1;var v=d.sab[key];
+   rows+='<div class="row"><b>'+s+'</b><span>'+v[0].toLocaleString("en")+' m</span><span>'+v[1].toLocaleString("en")+' di</span></div>'});
+  if(rows)h+='<div class="grp '+g[0]+'">'+rows+'</div>'});
+ var extra=Object.keys(d.sab).filter(function(k){return !used[k]}).sort();
+ if(extra.length){var rows="";extra.forEach(function(k){var v=d.sab[k];
+  rows+='<div class="row"><b>'+esc(k.replace(pref,""))+'</b><span>'+v[0].toLocaleString("en")+' m</span><span>'+v[1].toLocaleString("en")+' di</span></div>'});
+  h+='<div class="grp">'+rows+'</div>'}
+ return h+"</div>"}
+function dbCard(d){
+ var u=UI[L],p=d.diT?Math.round(d.diD/d.diT*100):0,s=dbState(d);
+ return '<div class="card tp"><div class="th"><h3>'+esc(d.sh)+'<small style="display:block;font-size:.68rem;color:var(--muted);font-weight:400">'+esc(d.id)+'</small></h3><span class="st '+["s1","s2","s3","s3","s3"][s]+'">'+u.dbSt[s]+'</span></div><div class="pb"><u style="width:'+p+'%"></u></div><div class="g"><div><small>'+u.dbLen+'</small><b>'+d.ln+' m</b></div><div><small>'+u.dbSp+'</small><b>'+d.sp+'</b></div><div><small>Dia-inch</small><b>'+Math.round(d.diD).toLocaleString("en")+' / '+Math.round(d.diT).toLocaleString("en")+'</b></div><div><small>'+u.dbW+'</small><b>'+d.wd+' / '+d.wr+'</b></div><div><small>'+u.dbEr+'</small><b>'+d.er+'</b></div><div><small>Lay down</small><b>'+d.lay+'</b></div></div><div class="dd">'+Object.keys(d.dz).sort(function(a,b){return parseFloat(a)-parseFloat(b)}).map(function(k){return '<span class="chip">'+k+' · '+d.dz[k]+'</span>'}).join("")+Object.keys(d.mat).sort().map(function(k){return '<span class="chip">'+k+' · '+d.mat[k]+'</span>'}).join("")+(d.sa?'<span class="chip">'+esc(d.sa)+'</span>':'')+'</div>'+dbSag(d)+'<div class="dt2"><span>'+u.dbTest+' <b>'+(d.ht||"—")+'</b></span><span>FC <b>'+(d.fc||"—")+'</b></span><span>'+u.dbRel+' <b>'+(d.rel||"—")+'</b></span></div></div>'}
+function dbRender(){
+ var u=UI[L];
+ $("db-q").placeholder=u.dbPh;
+ if(DBD.loading){$("db-msg").textContent=u.dbLoad;$("db-ov").innerHTML="";return}
+ if(DBD.err){$("db-msg").innerHTML='<a href="#data" style="color:var(--g)">'+esc(DBD.err)+'</a>';$("db-ov").innerHTML="";return}
+ $("db-msg").textContent="";
+ var D=DBD.packs||[];
+ var fc=D.filter(function(d){return d.fc}).length,ts=D.filter(function(d){return d.ht&&!d.fc}).length,uc=D.filter(function(d){return dbState(d)==1}).length;
+ var o='<div class="gc"><h4>'+u.dbTps+'</h4><div class="kp"><div class="k"><b>'+D.length+'</b><span>'+u.dbTotal+'</span></div><div class="k uc"><b>'+uc+'</b><span>'+u.dbUc+'</span></div><div class="k ts"><b>'+ts+'</b><span>'+u.dbTs+'</span></div><div class="k fc"><b>'+fc+'</b><span>FC</span></div></div></div>';
+ var Dl=D.slice(0,10);
+ var mx=Math.max.apply(null,Dl.map(function(d){return d.ln}).concat([1]));
+ o+='<div class="gc" style="flex-basis:340px"><h4>'+u.dbLenC+'</h4><div class="vb">'+Dl.map(function(d){return '<div class="vc"><em>'+d.ln+'</em><u style="height:'+Math.round(d.ln/mx*88)+'%"></u><i>'+d.sh+'</i></div>'}).join("")+'</div></div>';
+ var Dd=D.slice().sort(function(a,b){return b.diT-a.diT}).slice(0,10);
+ o+='<div class="gc" style="flex-basis:340px"><h4>'+u.dbDiC+'</h4><div class="hb">'+Dd.map(function(d){var p=d.diT?d.diD/d.diT:0;return '<div class="hr"><span>'+d.sh+'</span><div class="cb"><u style="width:'+Math.round(p*100)+'%"></u></div><em>'+Math.round(d.diD).toLocaleString("en")+' / '+Math.round(d.diT).toLocaleString("en")+'</em></div>'}).join("")+'</div></div>';
+ var De=D.slice().sort(function(a,b){return (b.er+b.sent+b.lay)-(a.er+a.sent+a.lay)}).slice(0,10);
+ o+='<div class="gc" style="flex-basis:340px"><h4>'+u.dbErC+'</h4><div class="hb">'+De.map(function(d){var t2=d.er+d.lay+d.sent||1;return '<div class="hr"><span>'+d.sh+'</span><div class="cb"><u style="width:'+Math.round(d.er/t2*100)+'%"></u><u class="s2" style="width:'+Math.round((d.sent+d.lay)/t2*100)+'%"></u></div><em>'+d.er+' / '+(d.er+d.sent+d.lay)+'</em></div>'}).join("")+'</div></div>';
+ var dm={};D.forEach(function(d){for(var k in d.dz)dm[k]=(dm[k]||0)+d.dz[k]});
+ var dk=Object.keys(dm).sort(function(a,b){return parseFloat(a)-parseFloat(b)}),mx2=Math.max.apply(null,dk.map(function(k){return dm[k]}).concat([1]));
+ o+='<div class="gc"><h4>'+u.dbDiaC+'</h4><div class="hb">'+dk.map(function(k){return '<div class="hr"><span>'+k+'</span><div class="cb"><u style="width:'+Math.round(dm[k]/mx2*100)+'%"></u></div><em>'+dm[k]+'</em></div>'}).join("")+'</div></div>';
+ var mt={};D.forEach(function(d){for(var k in d.mat)mt[k]=(mt[k]||0)+d.mat[k]});
+ var mk=Object.keys(mt).sort(),mx3=Math.max.apply(null,mk.map(function(k){return mt[k]}).concat([1]));
+ o+='<div class="gc"><h4>'+u.dbMatC+'</h4><div class="hb">'+mk.map(function(k){return '<div class="hr"><span>'+k+'</span><div class="cb"><u style="width:'+Math.round(mt[k]/mx3*100)+'%"></u></div><em>'+mt[k]+'</em></div>'}).join("")+'</div></div>';
+ var sa={};D.forEach(function(d){if(d.sa)sa[d.sa]=(sa[d.sa]||0)+d.sp});
+ var sk=Object.keys(sa).sort(),mx4=Math.max.apply(null,sk.map(function(k){return sa[k]}).concat([1]));
+ o+='<div class="gc"><h4>'+u.dbSaC+'</h4><div class="hb">'+sk.map(function(k){return '<div class="hr"><span>'+k+'</span><div class="cb"><u style="width:'+Math.round(sa[k]/mx4*100)+'%"></u></div><em>'+sa[k]+'</em></div>'}).join("")+'</div></div>';
+ $("db-ov").innerHTML=o;
+ dbSearch()}
+function dbSearch(){
+ var v=$("db-q").value.trim().toLowerCase(),D=DBD.packs||[];
+ if(!v){$("db-res").innerHTML="";return}
+ var m=D.filter(function(d){return d.id.toLowerCase().indexOf(v)>=0||d.sh.indexOf(v)>=0});
+ $("db-res").innerHTML=m.length?m.map(dbCard).join(""):('<div class="card" style="text-align:center;color:var(--muted)">'+UI[L].dbNo+'</div>')}
+$("db-q").addEventListener("input",function(){dbSearch()});
+S.onchange(function(){DBD.packs=null;DBD.err="";if(!$("db").classList.contains("hidden"))dbLoad()});
+var _showDb=showDb;
+showDb=function(on){_showDb(on);if(on)dbLoad()};
 if(location.hash==="#data")showDm(true);else if(location.hash==="#tools")showTp(true);else if(location.hash==="#dashboard")showDb(true);
 apply();
 </script>
