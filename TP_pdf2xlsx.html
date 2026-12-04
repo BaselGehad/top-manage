@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF to Excel | Top Manage</title>
 <meta name="theme-color" content="#3b2d29">
-<link rel="stylesheet" href="tm.css?v=26">
-<script src="tm.js?v=26"></script>
+<link rel="stylesheet" href="tm.css?v=27">
+<script src="tm.js?v=27"></script>
 <style>
 .pk{margin-top:16px;border:1.5px dashed var(--g2);border-radius:20px;padding:26px 16px;text-align:center;background:linear-gradient(180deg,var(--card),var(--bg2));cursor:pointer}
 .pk svg{width:34px;height:34px;fill:none;stroke:var(--g);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -70,7 +70,7 @@ function view(){var h="";
   h+='<button class="lk2" id="other">'+T("ملف آخر","Another file")+'</button>';
  }
  $("v").innerHTML=h;
- var pk=$("pk");if(pk)pk.onclick=function(){$("fi").click()};
+ var pk=$("pk");if(pk){pk.onclick=function(){$("fi").click()};TM.drop(pk,function(fs){if(fs[0])pick(fs[0])})}
  var o=$("other");if(o)o.onclick=function(){$("fi").value="";S.st="idle";S.err="";view()};
  var g=$("go");if(g)g.onclick=convert;var d=$("dl");if(d)d.onclick=download;
  [].forEach.call(document.querySelectorAll(".chips span"),function(e){e.onclick=function(){S[e.dataset.k]=e.dataset.v;if(S.st==="done"&&useScan())S.st="ready";view()}})}
