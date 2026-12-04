@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Navisworks Selection Set XML — By Spool Name</title>
 <meta name="theme-color" content="#3b2d29">
-<link rel="stylesheet" href="tm.css?v=26">
-<script src="tm.js?v=26"></script>
+<link rel="stylesheet" href="tm.css?v=27">
+<script src="tm.js?v=27"></script>
 <style>
 .tabs{display:flex;gap:10px;margin-top:18px}
 .tab{flex:1;padding:14px 10px;font-size:1.05rem;font-weight:600}
@@ -41,9 +41,12 @@ label.pk{display:flex;align-items:center;gap:8px;margin-top:8px;direction:ltr;ju
   </div>
 
   <div class="card hidden" id="panB">
-    <label for="xlIn" data-en="Excel file">ملف Excel</label>
-    <div class="note" style="margin:0 0 10px" data-en="Two columns: <span class=&quot;en&quot;>Testpack No</span> and <span class=&quot;en&quot;>Spool No</span>">عمودان: <span class="en">Testpack No</span> و <span class="en">Spool No</span></div>
-    <input type="file" id="xlIn" accept=".xlsx">
+    <div class="tm-drop" id="xlZone">
+      <svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg>
+      <b data-en="Drag an Excel file here">اسحب ملف Excel هنا</b>
+      <small data-en="Two columns: Testpack No and Spool No">عمودان: <span class="en">Testpack No</span> و <span class="en">Spool No</span></small>
+    </div>
+    <input type="file" id="xlIn" accept=".xlsx" class="hidden">
   </div>
 
   <div id="result" class="hidden">
@@ -601,6 +604,7 @@ function analyzeSheetB(rows) {
 }
 $("xlIn").addEventListener("change", async () => {
   const f = $("xlIn").files[0]; if (!f) return;
+  $("xlIn").value = "";
   try {
     if (!/\.xlsx$/i.test(f.name)) throw new Error(TM.tt("الملف يجب أن يكون .xlsx","File must be .xlsx"));
     const a = analyzeSheetB(await readFirstSheet(await f.arrayBuffer()));
@@ -616,6 +620,7 @@ $("xlIn").addEventListener("change", async () => {
     showResult(groups, notes);
   } catch (e) { showError(e.message); }
 });
+TM.dropInput($("xlZone"), $("xlIn"));
 $("tpGo").addEventListener("click", searchA);
 $("tpNum").addEventListener("keydown", e => { if (e.key === "Enter") searchA(); });
 TM.store.onchange(refreshA); refreshA();
