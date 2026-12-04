@@ -9,7 +9,7 @@
 <script src="tm.js?v=26"></script>
 </head>
 <body>
-<script>TM.bar({home:"index.html",lang:true})</script>
+<script>TM.bar({home:"index.html",lang:true,crumbs:[["الرئيسية","Home","index.html"],["الأدوات","Tools","index.html#tools"],["مراقب التست باك","Test Pack Monitor"]]})</script>
 <main>
   <h1 data-en="<span class=&quot;en&quot;>Test Pack Monitor</span>">مراقب التست باك: <span class="en">Test Pack Monitor</span></h1>
 
@@ -38,13 +38,11 @@
       <label><input type="radio" name="cmode" value="b"> <span data-en="Exclude">(ب) استبعادها</span></label></div>
     <div id="choices"></div>
     <div id="indexInfo" class="note"></div>
-    <input type="file" id="indexInput" accept=".xlsx" class="hidden">
   </div>
 
   <div class="card hidden" id="progCard"><div id="progText">...</div><progress id="prog" max="100" value="0"></progress></div>
   <div class="card hidden" id="outCard"></div>
 </main>
-<script type="application/json" id="embeddedIndex">{"date":"","circuits":{}}</script>
 <script>
 "use strict";
 /* ================= generic helpers ================= */
@@ -354,7 +352,7 @@ async function buildMonitor(circuit, isos, spool, weld, opts) {
   }
   const missingSpool = isos.filter(i => !len.has(i));
   for (const i of missingSpool) { order.push(i); len.set(i, 0); area.set(i, i.slice(0, 7)); }
-  if (missingSpool.length) warn.push(`${missingSpool.length} ISO ${TM.tt("في الفهرس بلا سبولات في Spool Dump (الطول 0)","in the index have no spools in the Spool Dump (length 0)")}: ${missingSpool.slice(0, 6).join(" , ")}${missingSpool.length > 6 ? " ..." : ""}`);
+  if (missingSpool.length) warn.push(`${missingSpool.length} ISO ${TM.tt("في الدائرة بلا سبولات بطول في Spool Dump (الطول 0)","in the circuit have no spools with length in the Spool Dump (length 0)")}: ${missingSpool.slice(0, 6).join(" , ")}${missingSpool.length > 6 ? " ..." : ""}`);
   if (otherTp) warn.push(`${otherTp} ${TM.tt("صف سبول يتبع حزمة اختبار أخرى (ISO مشترك)","spool rows belong to another test pack (shared ISO)")}`);
   const cancelledSpools = sRev >= 0 ? spool.rows.filter(r => isoSet.has(norm(r[sIso])) && lowKey(r[sRev]) === "cancelled").length : 0;
   if (cancelledSpools) warn.push(excl ? `${cancelledSpools} ${TM.tt("سبولة ملغية (Cancelled) استُبعدت مع لحاماتها من كل الشيتات والإجماليات","cancelled spools (Cancelled) removed with their welds from all sheets and totals")}` : `${cancelledSpools} ${TM.tt("سبولة ملغية (Cancelled) محسوبة في الأطوال ومعلَّمة في كل الشيتات","cancelled spools (Cancelled) counted in lengths and marked in all sheets")}`);
@@ -442,13 +440,6 @@ let INDEX = null; // {date, source, circuits: {name:[iso...]}}
 const ptjOf = c => { const m = /(\d{5})-[A-Za-z]$/.exec(c); return m ? m[1] : null; };
 function setIndex(obj, source) { INDEX = obj; INDEX.source = source; const n = Object.keys(obj.circuits).length; if (!n) { document.getElementById("indexInfo").innerHTML = ""; return; } document.getElementById("indexInfo").innerHTML = `${TM.tt("الفهرس","Index")}: <span class="en">${esc(source)}</span> · ${n} ${TM.tt("دائرة","circuits")} · ${TM.tt("تاريخ البيانات","data date")} <span class="en">${esc(obj.date || "?")}</span>`; }
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-async function indexFromFile(file) {
-  const circuits = {}; let ci = -1, ii = -1, got = false;
-  const T = await scanTable(file, file.name, { sheetName: "Circuit-ISO", onHeader: h => { ci = h.findIndex(x => x.toLowerCase().startsWith("circuit")); ii = h.findIndex(x => x.toLowerCase() === "iso number"); if (ci < 0 || ii < 0) return null; got = true; return cells => { const c = norm(cells[ci]), i = norm(cells[ii]); if (c && i) (circuits[c] || (circuits[c] = [])).push(i); return false; }; } });
-  if (!got) throw new Error(TM.tt("ملف الفهرس يجب أن يحتوي ورقة Circuit-ISO بعمودي Circuit و ISO Number","The index file needs a Circuit-ISO sheet with Circuit and ISO Number columns"));
-  for (const k in circuits) circuits[k] = [...new Set(circuits[k])];
-  return { date: TM.tt("من ","from ") + file.name, circuits };
-}
 /* ================= IndexedDB ================= */
 function idb() { return new Promise((res, rej) => { const q = indexedDB.open("tp-monitor", 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
 async function kvGet(k) { try { const db = await idb(); return await new Promise((res, rej) => { const r = db.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); } catch (e) { return undefined; } }
@@ -513,7 +504,7 @@ async function takeManual(list) {
     for (const g of gs) {
       let cls; try { const blob = g.parts.length === 1 ? g.parts[0] : new Blob(g.parts); const T = await scanTable(blob, g.key, { peek: true }); cls = classifyHeader(T.header); } catch (e) { cls = "other"; }
       if (cls === "spool" || cls === "weld") { for (const [f, c] of [...manualCls]) if (c === cls) { manualCls.delete(f); manualFiles = manualFiles.filter(x => x !== f); } for (const f of g.parts) { manualCls.set(f, cls); manualFiles.push(f); } }
-      else if (cls === "index") $("fileList").innerHTML = `<span class="warn">الملف ${esc(g.key)} ده فهرس مش Dump. استخدم خانة تحديث الفهرس.</span>`;
+      else if (cls === "index") $("fileList").innerHTML = `<span class="warn">الملف ${esc(g.key)} ده فهرس دواير مش Dump. الأداة لا تحتاجه: الدوائر تُقرأ من Spool Dump مباشرة.</span>`;
       else $("fileList").innerHTML = `<span class="warn">الملف ${esc(g.key)} مش Spool Dump ولا Weld Dump (اتجاهل).</span>`;
     }
     const msg = $("fileList").innerHTML.includes("warn") ? $("fileList").innerHTML : "";
@@ -528,7 +519,6 @@ const drop = $("drop");
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => takeManual(e.dataTransfer.files));
 window.addEventListener("dragover", e => e.preventDefault()); window.addEventListener("drop", e => e.preventDefault());
-$("indexInput").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; try { const idx = await indexFromFile(f); setIndex(idx, f.name); await kvSet("index", idx); } catch (err) { $("indexInfo").innerHTML = `<span class="err">${esc(err.message)}</span>`; } });
 
 /* ================= circuit resolve + run ================= */
 async function indexFromSpool(cls) { // no circuit index file: build circuit -> ISOs from the Spool Dump itself (Testpack No + ISO Number)
@@ -544,7 +534,7 @@ function resolveCircuit(input) {
   if (INDEX.circuits[t]) return { list: [t] };
   const digits = t.replace(/\D/g, ""); if (!digits || digits.length > 5) return { error: TM.tt("رقم غير مفهوم","Invalid number") };
   const p = digits.padStart(5, "0"); const list = names.filter(n => ptjOf(n) === p);
-  return list.length ? { list } : { error: TM.tt(`الدائرة ${p} غير موجودة في الفهرس`, `Circuit ${p} is not in the index`) };
+  return list.length ? { list } : { error: TM.tt(`الدائرة ${p} غير موجودة في Spool Dump`, `Circuit ${p} is not in the Spool Dump`) };
 }
 function showChoices(list) { $("choices").innerHTML = `<div class="warn" style="margin-top:8px">${TM.tt("عدة دوائر بهذا الرقم. اختر:","Several circuits match. Choose:")}</div>` + list.map((n, i) => `<label style="display:block;margin:4px 0"><input type="radio" name="ch" value="${esc(n)}"${i === 0 ? "" : ""}> <span class="en">${esc(n)}</span> (${INDEX.circuits[n].length} ISO)</label>`).join(""); }
 function progress(t, pct) { $("progCard").classList.remove("hidden"); $("progText").textContent = t; if (pct != null) $("prog").value = pct; }
@@ -597,20 +587,14 @@ $("circ").addEventListener("keydown", e => { if (e.key === "Enter") run(); });
 window.__mon = { run, getBlob: () => lastBlob, getName: () => lastName, setFiles: takeManual, setMockDir: async fl => { dirHandle = { name: "mock", entries: async function* () { for (const f of fl) yield [f.name, { kind: "file", getFile: async () => f }]; } }; manualFiles = []; await refreshFiles("mock dir"); } };
 /* ================= boot ================= */
 /* ---- Top Manage shared store hook (additive) ---- */
-async function storeIndex() { // use an index sheet from the shared store when one is there (any stored file that is not a spool/weld dump and has a Circuit-ISO sheet)
-  if (!window.TM) return false;
-  try { const fs = await TM.store.files(); for (const f of fs) { try { let cls = "other"; try { const T = await scanTable(f, f.name, { peek: true }); cls = classifyHeader(T.header); } catch (e) {} if (cls === "spool" || cls === "weld") continue; const idx = await indexFromFile(f); if (Object.keys(idx.circuits).length) { setIndex(idx, f.name + " (" + TM.tt("من مخزن البيانات","from the data store") + ")"); await kvSet("index", idx); return true; } } catch (e) {} } } catch (e) {}
-  return false;
-}
 function tmHideUploads() { // no upload inside this tool: files come from the home page
   const card = $("filesCard"); for (const el of [...card.children]) if (!["tmStoreNote", "fileList"].includes(el.id) && el.tagName !== "H2") el.classList.add("hidden");
-  const ii = $("indexInput"); if (ii) { const n = ii.closest(".note"); if (n) n.classList.add("hidden"); }
 }
 async function syncStore() {
   if (!window.TM) return;
-  if (INDEX && INDEX.derived) setIndex({ date: "", circuits: {} }, "");
+  setIndex({ date: "", circuits: {} }, ""); // circuit -> ISOs always derived from the Spool Dump at run time
   tmHideUploads();
-  await storeIndex(); classCache.clear();
+  classCache.clear();
   const files = await currentFiles(); const cls = files.length ? await refreshFiles(TM.tt("من مخزن البيانات","from the data store")) : null;
   if (!files.length) $("fileList").innerHTML = "";
   const miss = [];
@@ -622,8 +606,7 @@ async function syncStore() {
   } else { $("tmStoreNote").innerHTML = `<span class="ok">${TM.tt("كل الشيتات المطلوبة موجودة.","All required sheets are present.")}</span>`; $("btnGo").disabled = false; }
 }
 (async () => {
-  let idx = await kvGet("index");
-  if (idx && idx.circuits) setIndex(idx, TM.tt("محفوظ على الجهاز","saved on device")); else setIndex(JSON.parse(document.getElementById("embeddedIndex").textContent), TM.tt("مدمج في الأداة","built in"));
+  setIndex({ date: "", circuits: {} }, "");
   await syncStore();
   if (window.TM) TM.store.onchange(syncStore);
 })();
