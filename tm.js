@@ -49,5 +49,18 @@ var store={
  persist:function(){try{return navigator.storage&&navigator.storage.persist?navigator.storage.persist():Promise.resolve(false)}catch(e){return Promise.resolve(false)}},
  usage:function(){try{return navigator.storage&&navigator.storage.estimate?navigator.storage.estimate():Promise.resolve(null)}catch(e){return Promise.resolve(null)}}
 };
-window.TM={tt:tt,lang:LG,getTheme:getTheme,setTheme:setTheme,bar:bar,store:store};
+/* ---- drag & drop: TM.drop(el, onFiles) turns any element into a drop zone; TM.dropInput(zone, input) wires one to a hidden file input (tap still opens the picker) ---- */
+function drop(el,onFiles){
+ if(!el||el._tmDz)return;el._tmDz=1;
+ function over(e){e.preventDefault();e.stopPropagation();el.classList.add('dz-on')}
+ function off(e){e.preventDefault();e.stopPropagation();el.classList.remove('dz-on')}
+ el.addEventListener('dragenter',over);el.addEventListener('dragover',over);
+ el.addEventListener('dragleave',off);el.addEventListener('drop',off);
+ el.addEventListener('drop',function(e){var fs=e.dataTransfer&&e.dataTransfer.files;if(fs&&fs.length)onFiles(fs)});
+}
+function dropInput(zone,input){
+ drop(zone,function(fs){try{input.files=fs}catch(e){}input.dispatchEvent(new Event('change'))});
+ zone.addEventListener('click',function(){input.click()});
+}
+window.TM={tt:tt,lang:LG,getTheme:getTheme,setTheme:setTheme,bar:bar,store:store,drop:drop,dropInput:dropInput};
 })();
