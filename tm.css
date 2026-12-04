@@ -65,3 +65,10 @@ footer{margin-top:24px;font-size:.78rem;color:var(--muted);line-height:1.8}
 .tm-stored{margin-top:14px}
 .tm-stored select{min-width:220px}
 @media(max-width:560px){.tm-bar-in{padding:8px 12px;gap:8px}input[type=text]{width:100%}.tm-logo{gap:8px;font-size:.95rem}}
+/* breadcrumb trail under the top bar */
+.tm-crumbs{max-width:1040px;margin:0 auto;padding:0 20px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.tm-crumbs a{color:var(--g);text-decoration:none}
+.tm-crumbs a:hover{text-decoration:underline}
+.tm-crumbs .sep{opacity:.5}
+.tm-crumbs .cur{color:var(--ink);font-weight:600}
+@media(max-width:560px){.tm-crumbs{padding:0 12px 8px}}
