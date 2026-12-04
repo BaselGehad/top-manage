@@ -72,3 +72,9 @@ footer{margin-top:24px;font-size:.78rem;color:var(--muted);line-height:1.8}
 .tm-crumbs .sep{opacity:.5}
 .tm-crumbs .cur{color:var(--ink);font-weight:600}
 @media(max-width:560px){.tm-crumbs{padding:0 12px 8px}}
+/* drop zones */
+.tm-drop{margin-top:6px;border:1.5px dashed var(--g2);border-radius:16px;padding:22px 14px;text-align:center;background:linear-gradient(180deg,var(--card),var(--bg2));cursor:pointer;color:var(--ink)}
+.tm-drop svg{width:30px;height:30px;fill:none;stroke:var(--g);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tm-drop b{display:block;margin-top:6px;font-size:.95rem}
+.tm-drop small{display:block;margin-top:3px;color:var(--muted);font-size:.78rem}
+.dz-on{border-color:var(--g)!important;background:var(--glow1)!important}
