@@ -342,7 +342,9 @@ function apply(){
  document.getElementById("badge").textContent=u.badge;
  document.getElementById("tools-h").textContent=u.tools;
  empty.textContent=u.empty;
+ var dq=document.getElementById("db-q");if(dq){dq.placeholder=u.dbPh;dq.setAttribute("aria-label",u.dbPh)}
  render();
+ if(!document.getElementById("db").classList.contains("hidden"))dbRender();
 }
 document.getElementById("lang").addEventListener("click",function(){L=L==="ar"?"en":"ar";try{localStorage.setItem("tm-lang",L)}catch(e){}apply()});
 var srT=0;q.addEventListener("input",function(){clearTimeout(srT);srT=setTimeout(doSearch,200)});
@@ -460,7 +462,7 @@ function dbLoad(){
  S.files().then(function(files){
   var spF=dbFile(files,"spool",/spool/i),wdF=dbFile(files,"weld",/weld/i),tpF=dbFile(files,"tp",/technip|(^|[^a-z])tp([^a-z]|$)/i);
   var miss=[];if(!spF)miss.push("Spool Dump");if(!wdF)miss.push("Weld Dump");if(!tpF)miss.push("TP Technip");
-  if(miss.length){DBD.err=UI[L].dbMiss+" "+miss.join("، ");DBD.loading=false;dbRender();return}
+  if(miss.length){DBD.miss=miss;DBD.err=UI[L].dbMiss+" "+miss.join(L==="ar"?"، ":", ");DBD.loading=false;dbRender();return}
   return Promise.all([TMS.load(spF),TMS.load(wdF),TMS.load(tpF)]).then(function(rr){
    var sp=rr[0],wd=rr[1],tps=rr[2];
    var packs={};
@@ -520,7 +522,7 @@ function dbRender(){
  var u=UI[L];
  $("db-q").placeholder=u.dbPh;
  if(DBD.loading){$("db-msg").textContent=u.dbLoad;$("db-ov").innerHTML="";return}
- if(DBD.err){$("db-msg").innerHTML='<a href="#data" style="color:var(--g)">'+esc(DBD.err)+'</a>';$("db-ov").innerHTML="";return}
+ if(DBD.err){if(DBD.miss)DBD.err=u.dbMiss+" "+DBD.miss.join(L==="ar"?"، ":", ");$("db-msg").innerHTML='<a href="#data" style="color:var(--g)">'+esc(DBD.err)+'</a>';$("db-ov").innerHTML="";return}
  $("db-msg").textContent="";
  var D=DBD.packs||[];
  var fc=D.filter(function(d){return d.fc}).length,ts=D.filter(function(d){return d.ht&&!d.fc}).length,uc=D.filter(function(d){return dbState(d)==1}).length;
