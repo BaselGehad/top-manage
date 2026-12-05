@@ -190,6 +190,16 @@ main.home{max-width:1240px}
 #db .sr2{margin-top:18px}#db .sr2 input{width:100%;box-sizing:border-box;font-size:1.05rem;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--ink);outline:none;font-family:inherit}
 #db .sr2 input:focus{border-color:var(--g)}
 #db .res{margin-top:12px}
+#db .sr2{position:relative;display:flex;gap:8px;align-items:center}#db .sr2 input{flex:1;min-width:0;width:auto}
+#db #db-f{flex:0 0 auto;height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:inherit}
+#db #db-f svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+#db #db-f.on{border-color:var(--g);color:var(--g)}#db #db-f i{font-style:normal;font-size:.82rem;font-weight:700;direction:ltr}
+#db .fm{position:absolute;top:50px;inset-inline-end:0;z-index:5;min-width:340px;max-width:calc(100vw - 40px);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 14px 34px var(--shadow);display:flex;flex-direction:column;gap:10px}
+#db .fm.hidden{display:none}
+#db .fm .rw{display:flex;gap:6px;flex-wrap:wrap}
+#db .fm button{flex:1 1 auto;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-family:inherit;font-size:.88rem;cursor:pointer;direction:ltr;white-space:nowrap}
+#db .fm button.on{background:var(--g);border-color:var(--g);color:var(--accink)}
+#db .more{display:block;margin:12px auto 0;padding:9px 22px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-family:inherit;cursor:pointer}
 #db .tp .th{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #db .tp h3{margin:0;font-size:1.15rem;direction:ltr;text-align:start}
 #db .st{font-size:.8rem;padding:3px 12px;border-radius:999px;font-weight:700;white-space:nowrap}
@@ -229,7 +239,7 @@ main.home{max-width:1240px}
 <h1 id="db-h" style="margin-top:18px">Dashboard</h1>
 <p class="dbmsg" id="db-msg"></p>
 <div class="ov" id="db-ov"></div>
-<div class="sr2"><input type="search" id="db-q" autocomplete="off"></div>
+<div class="sr2"><input type="search" id="db-q" autocomplete="off"><button type="button" id="db-f" aria-label="filter"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><i id="db-n"></i></button><div class="fm hidden" id="db-fm"></div></div>
 <div class="res" id="db-res"></div>
 </main>
 <main class="home dm hidden" id="dm">
@@ -251,7 +261,7 @@ var UI={
  ar:{dir:"rtl",toggle:"English",home:"الرئيسية",search:"ابحث عن أداة",
   intro:"All In One",
   badge:"يعمل دون اتصال بالإنترنت",vc:"بطاقات",vg:"شبكة",vl:"قائمة",
-  rqT:"الملفات المطلوبة",rqArea:"منطقتك",rqHint:"اسحب كل ملف إلى مكانه، أو أضفها كلها معًا. لمنطقتك فقط.",rqOk:"تم",rqNo:"ارفع",srApp:"التطبيق",srSheets:"الشيتات",srNone:"لا نتائج",srBusy:"جارٍ البحث...",srPage:"صفحة",srTool:"أداة",srItem:"قسم",srMore:"نتيجة إضافية",srUnread:"لا يمكن البحث في",soon:"قريبًا",dbPh:"رقم حزمة الاختبار",dbLoad:"جارٍ التحميل...",dbNo:"لا توجد حزمة بهذا الرقم",dbLen:"الطول",dbSp:"اسبولات",dbW:"لحامات",dbEr:"منصوبة",dbTest:"اختبار",dbRel:"تسليم",dbMiss:"ارفع في Data Files:",dbTotal:"الإجمالي",dbUc:"قيد الإنشاء",dbTs:"تم الاختبار",dbTps:"حزم الاختبار",dbLenC:"الطول (متر)",dbDiC:"Dia-inch (منفذ / إجمالي)",dbErC:"التركيب (اسبولات)",dbDiaC:"الأقطار (عدد اللحامات)",dbMatC:"الخامة (عدد الاسبولات)",dbSaC:"المناطق الفرعية (عدد الاسبولات)",dbSt:["لم تبدأ","قيد الإنشاء","تم الاختبار","FC","مسلَّمة"],data:"رفع ملفات البيانات",dmH:"مدير البيانات",back:"→ الرئيسية",
+  rqT:"الملفات المطلوبة",rqArea:"منطقتك",rqHint:"اسحب كل ملف إلى مكانه، أو أضفها كلها معًا. لمنطقتك فقط.",rqOk:"تم",rqNo:"ارفع",srApp:"التطبيق",srSheets:"الشيتات",srNone:"لا نتائج",srBusy:"جارٍ البحث...",srPage:"صفحة",srTool:"أداة",srItem:"قسم",srMore:"نتيجة إضافية",srUnread:"لا يمكن البحث في",soon:"قريبًا",dbPh:"رقم حزمة الاختبار",dbAll:"الكل",dbNfc:"غير FC",dbNm:"الاسم",dbLoad:"جارٍ التحميل...",dbNo:"لا توجد حزمة بهذا الرقم",dbLen:"الطول",dbSp:"اسبولات",dbW:"لحامات",dbEr:"منصوبة",dbTest:"اختبار",dbRel:"تسليم",dbMiss:"ارفع في Data Files:",dbTotal:"الإجمالي",dbUc:"قيد الإنشاء",dbTs:"تم الاختبار",dbTps:"حزم الاختبار",dbLenC:"الطول (متر)",dbDiC:"Dia-inch (منفذ / إجمالي)",dbErC:"التركيب (اسبولات)",dbDiaC:"الأقطار (عدد اللحامات)",dbMatC:"الخامة (عدد الاسبولات)",dbSaC:"المناطق الفرعية (عدد الاسبولات)",dbSt:["لم تبدأ","قيد الإنشاء","تم الاختبار","FC","مسلَّمة"],data:"رفع ملفات البيانات",dmH:"مدير البيانات",back:"→ الرئيسية",
   dmP:"ارفع الجداول مرة واحدة، وتقرؤها الأدوات تلقائيًا.",
   add:"إضافة ملفات",clearAll:"حذف الكل",colName:"الملف",colSize:"الحجم",colAdded:"تاريخ الإضافة",replace:"استبدال",remove:"حذف",
   none:"لا توجد ملفات.",confirmClear:"حذف جميع الملفات المحفوظة؟",confirmRm:"حذف هذا الملف؟",
@@ -261,7 +271,7 @@ var UI={
  en:{dir:"ltr",toggle:"العربية",home:"Home",search:"Search tools",
   intro:"All In One",
   badge:"Works offline",vc:"Cards",vg:"Grid",vl:"List",
-  rqT:"Required files",rqArea:"Your area",rqHint:"Drop each file on its row, or add all at once. Your area only.",rqOk:"Done",rqNo:"Upload",srApp:"App",srSheets:"Sheets",srNone:"No results",srBusy:"Searching...",srPage:"Page",srTool:"Tool",srItem:"Section",srMore:"more results",srUnread:"Cannot search",soon:"Coming soon",dbPh:"Test pack number",dbLoad:"Loading...",dbNo:"No pack with this number",dbLen:"Length",dbSp:"Spools",dbW:"Welds",dbEr:"Erected",dbTest:"Test",dbRel:"Release",dbMiss:"Upload in Data Files:",dbTotal:"Total",dbUc:"Under construction",dbTs:"Tested",dbTps:"Test packs",dbLenC:"Length (m)",dbDiC:"Dia-inch (done / total)",dbErC:"Erection (spools)",dbDiaC:"Diameters (welds)",dbMatC:"Material (spools)",dbSaC:"Sub areas (spools)",dbSt:["Not started","Under construction","Tested","FC","Handed over"],data:"Upload data files",dmH:"Data manager",back:"\u2190 Home",
+  rqT:"Required files",rqArea:"Your area",rqHint:"Drop each file on its row, or add all at once. Your area only.",rqOk:"Done",rqNo:"Upload",srApp:"App",srSheets:"Sheets",srNone:"No results",srBusy:"Searching...",srPage:"Page",srTool:"Tool",srItem:"Section",srMore:"more results",srUnread:"Cannot search",soon:"Coming soon",dbPh:"Test pack number",dbAll:"All",dbNfc:"Not FC",dbNm:"Name",dbLoad:"Loading...",dbNo:"No pack with this number",dbLen:"Length",dbSp:"Spools",dbW:"Welds",dbEr:"Erected",dbTest:"Test",dbRel:"Release",dbMiss:"Upload in Data Files:",dbTotal:"Total",dbUc:"Under construction",dbTs:"Tested",dbTps:"Test packs",dbLenC:"Length (m)",dbDiC:"Dia-inch (done / total)",dbErC:"Erection (spools)",dbDiaC:"Diameters (welds)",dbMatC:"Material (spools)",dbSaC:"Sub areas (spools)",dbSt:["Not started","Under construction","Tested","FC","Handed over"],data:"Upload data files",dmH:"Data manager",back:"\u2190 Home",
   dmP:"Upload sheets once. Tools read them automatically.",
   add:"Add files",clearAll:"Remove all",colName:"File",colSize:"Size",colAdded:"Added",replace:"Replace",remove:"Remove",
   none:"No files.",confirmClear:"Remove all stored files?",confirmRm:"Remove this file?",
@@ -532,11 +542,29 @@ function dbRender(){
  o+='<div class="gc"><h4>'+u.dbSaC+'</h4><div class="hb">'+sk.map(function(k){return '<div class="hr"><span>'+k+'</span><div class="cb"><u style="width:'+Math.round(sa[k]/mx4*100)+'%"></u></div><em>'+sa[k]+'</em></div>'}).join("")+'</div></div>';
  $("db-ov").innerHTML=o;
  dbSearch()}
-function dbSearch(){
+var DBS={fc:"all",k:"ln",d:-1,on:false,lim:40};
+function dbFm(){var u=UI[L];
+ function ch(a,v,t,cur){return '<button type="button" data-'+a+'="'+v+'"'+(cur===v?' class="on"':'')+'>'+t+'</button>'}
+ $("db-fm").innerHTML='<div class="rw">'+ch("f","all",u.dbAll,DBS.fc)+ch("f","fc","Finished construction",DBS.fc)+ch("f","nfc","Under construction",DBS.fc)+'</div><div class="rw">'+ch("k","ln",u.dbLen,DBS.k)+ch("k","di","Dia-inch",DBS.k)+'</div><div class="rw">'+ch("d","1","\u2191",String(DBS.d))+ch("d","-1","\u2193",String(DBS.d))+'</div>'}
+function dbList(){
  var v=$("db-q").value.trim().toLowerCase(),D=DBD.packs||[];
- if(!v){$("db-res").innerHTML="";return}
- var m=D.filter(function(d){return d.id.toLowerCase().indexOf(v)>=0||d.sh.indexOf(v)>=0});
- $("db-res").innerHTML=m.length?m.map(dbCard).join(""):('<div class="card" style="text-align:center;color:var(--muted)">'+UI[L].dbNo+'</div>')}
+ var act=!!v||DBS.on;
+ $("db-f").classList.toggle("on",DBS.on);
+ if(!act){$("db-res").innerHTML="";$("db-n").textContent="";return}
+ var m=D.filter(function(d){if(v&&d.id.toLowerCase().indexOf(v)<0&&d.sh.indexOf(v)<0)return false;if(DBS.fc==="fc")return !!d.fc;if(DBS.fc==="nfc")return !d.fc;return true});
+ var key=DBS.k;
+ m.sort(function(a,b){if(key!=="nm"){var x=key==="ln"?a.ln:a.diT,y=key==="ln"?b.ln:b.diT;if(!x&&y)return 1;if(x&&!y)return -1;return (x-y)*DBS.d}return String(a.sh).localeCompare(String(b.sh),undefined,{numeric:true})*DBS.d});
+ $("db-n").textContent=DBS.on?m.length:"";
+ if(!m.length){$("db-res").innerHTML='<div class="card" style="text-align:center;color:var(--muted)">'+UI[L].dbNo+'</div>';return}
+ var sh=m.slice(0,DBS.lim);
+ $("db-res").innerHTML=sh.map(dbCard).join("")+(m.length>sh.length?'<button type="button" class="more" id="db-more">+'+Math.min(40,m.length-sh.length)+'</button>':"")}
+function dbSearch(){DBS.lim=40;dbList()}
+$("db-f").addEventListener("click",function(e){e.stopPropagation();dbFm();$("db-fm").classList.toggle("hidden")});
+$("db-fm").addEventListener("click",function(e){e.stopPropagation();var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.f)DBS.fc=b.dataset.f;if(b.dataset.k)DBS.k=b.dataset.k;if(b.dataset.d)DBS.d=parseInt(b.dataset.d,10);
+ DBS.on=!(DBS.fc==="all"&&DBS.k==="ln"&&DBS.d===-1);DBS.lim=40;dbFm();dbList()});
+document.addEventListener("click",function(e){if(!$("db-fm").classList.contains("hidden")&&!e.target.closest("#db-fm"))$("db-fm").classList.add("hidden")});
+$("db-res").addEventListener("click",function(e){if(e.target.id==="db-more"){DBS.lim+=40;dbList()}});
 $("db-q").addEventListener("input",function(){dbSearch()});
 S.onchange(function(){DBD.packs=null;DBD.err="";if(!$("db").classList.contains("hidden"))dbLoad()});
 var _showDb=showDb;
