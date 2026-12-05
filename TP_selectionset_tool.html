@@ -510,6 +510,7 @@ function tab(which) {
   $("result").classList.add("hidden");
 }
 $("tabA").addEventListener("click", () => tab("A")); $("tabB").addEventListener("click", () => tab("B"));
+if(location.hash==="#tabB")tab("B");else if(location.hash==="#tabA")tab("A");
 
 /* option B: uploaded two-column sheet (testpack + ISO/line) */
 const k = s => String(s ?? "").trim().toLowerCase().replace(/[\s._()-]+/g, "");
