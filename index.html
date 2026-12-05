@@ -194,10 +194,11 @@ main.home{max-width:1240px}
 #db #db-f{flex:0 0 auto;height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:inherit}
 #db #db-f svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 #db #db-f.on{border-color:var(--g);color:var(--g)}#db #db-f i{font-style:normal;font-size:.82rem;font-weight:700;direction:ltr}
-#db .fm{position:absolute;top:50px;inset-inline-end:0;z-index:5;min-width:340px;max-width:calc(100vw - 40px);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 14px 34px var(--shadow);display:flex;flex-direction:column;gap:10px}
+#db .fm{position:absolute;top:50px;inset-inline-end:0;z-index:5;width:min(340px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 14px 34px var(--shadow);display:flex;flex-direction:column;gap:10px}
 #db .fm.hidden{display:none}
+#db .fm.up{top:auto;bottom:calc(100% + 10px)}
 #db .fm .rw{display:flex;gap:6px;flex-wrap:wrap}
-#db .fm button{flex:1 1 auto;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-family:inherit;font-size:.88rem;cursor:pointer;direction:ltr;white-space:nowrap}
+#db .fm button{flex:1 1 0;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-family:inherit;font-size:.82rem;line-height:1.25;cursor:pointer;direction:inherit;text-align:center;white-space:normal}
 #db .fm button.on{background:var(--g);border-color:var(--g);color:var(--accink)}
 #db .more{display:block;margin:12px auto 0;padding:9px 22px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-family:inherit;cursor:pointer}
 #db .tp .th{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -261,7 +262,7 @@ var UI={
  ar:{dir:"rtl",toggle:"English",home:"الرئيسية",search:"ابحث عن أداة",
   intro:"All In One",
   badge:"يعمل دون اتصال بالإنترنت",vc:"بطاقات",vg:"شبكة",vl:"قائمة",
-  rqT:"الملفات المطلوبة",rqArea:"منطقتك",rqHint:"اسحب كل ملف إلى مكانه، أو أضفها كلها معًا. لمنطقتك فقط.",rqOk:"تم",rqNo:"ارفع",srApp:"التطبيق",srSheets:"الشيتات",srNone:"لا نتائج",srBusy:"جارٍ البحث...",srPage:"صفحة",srTool:"أداة",srItem:"قسم",srMore:"نتيجة إضافية",srUnread:"لا يمكن البحث في",soon:"قريبًا",dbPh:"رقم حزمة الاختبار",dbAll:"الكل",dbNfc:"غير FC",dbNm:"الاسم",dbLoad:"جارٍ التحميل...",dbNo:"لا توجد حزمة بهذا الرقم",dbLen:"الطول",dbSp:"اسبولات",dbW:"لحامات",dbEr:"منصوبة",dbTest:"اختبار",dbRel:"تسليم",dbMiss:"ارفع في Data Files:",dbTotal:"الإجمالي",dbUc:"قيد الإنشاء",dbTs:"تم الاختبار",dbTps:"حزم الاختبار",dbLenC:"الطول (متر)",dbDiC:"Dia-inch (منفذ / إجمالي)",dbErC:"التركيب (اسبولات)",dbDiaC:"الأقطار (عدد اللحامات)",dbMatC:"الخامة (عدد الاسبولات)",dbSaC:"المناطق الفرعية (عدد الاسبولات)",dbSt:["لم تبدأ","قيد الإنشاء","تم الاختبار","FC","مسلَّمة"],data:"رفع ملفات البيانات",dmH:"مدير البيانات",back:"→ الرئيسية",
+  rqT:"الملفات المطلوبة",rqArea:"منطقتك",rqHint:"اسحب كل ملف إلى مكانه، أو أضفها كلها معًا. لمنطقتك فقط.",rqOk:"تم",rqNo:"ارفع",srApp:"التطبيق",srSheets:"الشيتات",srNone:"لا نتائج",srBusy:"جارٍ البحث...",srPage:"صفحة",srTool:"أداة",srItem:"قسم",srMore:"نتيجة إضافية",srUnread:"لا يمكن البحث في",soon:"قريبًا",dbPh:"رقم حزمة الاختبار",dbAll:"الكل",dbFc:"مكتمل الإنشاء",dbNfc:"غير FC",dbNm:"الاسم",dbLoad:"جارٍ التحميل...",dbNo:"لا توجد حزمة بهذا الرقم",dbLen:"الطول",dbSp:"اسبولات",dbW:"لحامات",dbEr:"منصوبة",dbTest:"اختبار",dbRel:"تسليم",dbMiss:"ارفع في Data Files:",dbTotal:"الإجمالي",dbUc:"قيد الإنشاء",dbTs:"تم الاختبار",dbTps:"حزم الاختبار",dbLenC:"الطول (متر)",dbDiC:"Dia-inch (منفذ / إجمالي)",dbErC:"التركيب (اسبولات)",dbDiaC:"الأقطار (عدد اللحامات)",dbMatC:"الخامة (عدد الاسبولات)",dbSaC:"المناطق الفرعية (عدد الاسبولات)",dbSt:["لم تبدأ","قيد الإنشاء","تم الاختبار","FC","مسلَّمة"],data:"رفع ملفات البيانات",dmH:"مدير البيانات",back:"→ الرئيسية",
   dmP:"ارفع الجداول مرة واحدة، وتقرؤها الأدوات تلقائيًا.",
   add:"إضافة ملفات",clearAll:"حذف الكل",colName:"الملف",colSize:"الحجم",colAdded:"تاريخ الإضافة",replace:"استبدال",remove:"حذف",
   none:"لا توجد ملفات.",confirmClear:"حذف جميع الملفات المحفوظة؟",confirmRm:"حذف هذا الملف؟",
@@ -271,7 +272,7 @@ var UI={
  en:{dir:"ltr",toggle:"العربية",home:"Home",search:"Search tools",
   intro:"All In One",
   badge:"Works offline",vc:"Cards",vg:"Grid",vl:"List",
-  rqT:"Required files",rqArea:"Your area",rqHint:"Drop each file on its row, or add all at once. Your area only.",rqOk:"Done",rqNo:"Upload",srApp:"App",srSheets:"Sheets",srNone:"No results",srBusy:"Searching...",srPage:"Page",srTool:"Tool",srItem:"Section",srMore:"more results",srUnread:"Cannot search",soon:"Coming soon",dbPh:"Test pack number",dbAll:"All",dbNfc:"Not FC",dbNm:"Name",dbLoad:"Loading...",dbNo:"No pack with this number",dbLen:"Length",dbSp:"Spools",dbW:"Welds",dbEr:"Erected",dbTest:"Test",dbRel:"Release",dbMiss:"Upload in Data Files:",dbTotal:"Total",dbUc:"Under construction",dbTs:"Tested",dbTps:"Test packs",dbLenC:"Length (m)",dbDiC:"Dia-inch (done / total)",dbErC:"Erection (spools)",dbDiaC:"Diameters (welds)",dbMatC:"Material (spools)",dbSaC:"Sub areas (spools)",dbSt:["Not started","Under construction","Tested","FC","Handed over"],data:"Upload data files",dmH:"Data manager",back:"\u2190 Home",
+  rqT:"Required files",rqArea:"Your area",rqHint:"Drop each file on its row, or add all at once. Your area only.",rqOk:"Done",rqNo:"Upload",srApp:"App",srSheets:"Sheets",srNone:"No results",srBusy:"Searching...",srPage:"Page",srTool:"Tool",srItem:"Section",srMore:"more results",srUnread:"Cannot search",soon:"Coming soon",dbPh:"Test pack number",dbAll:"All",dbFc:"Finished construction",dbNfc:"Not FC",dbNm:"Name",dbLoad:"Loading...",dbNo:"No pack with this number",dbLen:"Length",dbSp:"Spools",dbW:"Welds",dbEr:"Erected",dbTest:"Test",dbRel:"Release",dbMiss:"Upload in Data Files:",dbTotal:"Total",dbUc:"Under construction",dbTs:"Tested",dbTps:"Test packs",dbLenC:"Length (m)",dbDiC:"Dia-inch (done / total)",dbErC:"Erection (spools)",dbDiaC:"Diameters (welds)",dbMatC:"Material (spools)",dbSaC:"Sub areas (spools)",dbSt:["Not started","Under construction","Tested","FC","Handed over"],data:"Upload data files",dmH:"Data manager",back:"\u2190 Home",
   dmP:"Upload sheets once. Tools read them automatically.",
   add:"Add files",clearAll:"Remove all",colName:"File",colSize:"Size",colAdded:"Added",replace:"Replace",remove:"Remove",
   none:"No files.",confirmClear:"Remove all stored files?",confirmRm:"Remove this file?",
@@ -545,7 +546,7 @@ function dbRender(){
 var DBS={fc:"all",k:"ln",d:-1,on:false,lim:40};
 function dbFm(){var u=UI[L];
  function ch(a,v,t,cur){return '<button type="button" data-'+a+'="'+v+'"'+(cur===v?' class="on"':'')+'>'+t+'</button>'}
- $("db-fm").innerHTML='<div class="rw">'+ch("f","all",u.dbAll,DBS.fc)+ch("f","fc","Finished construction",DBS.fc)+ch("f","nfc","Under construction",DBS.fc)+'</div><div class="rw">'+ch("k","ln",u.dbLen,DBS.k)+ch("k","di","Dia-inch",DBS.k)+'</div><div class="rw">'+ch("d","1","\u2191",String(DBS.d))+ch("d","-1","\u2193",String(DBS.d))+'</div>'}
+ $("db-fm").innerHTML='<div class="rw">'+ch("f","all",u.dbAll,DBS.fc)+'</div><div class="rw">'+ch("f","fc",u.dbFc,DBS.fc)+ch("f","nfc",u.dbUc,DBS.fc)+'</div><div class="rw">'+ch("k","ln",u.dbLen,DBS.k)+ch("k","di","Dia-inch",DBS.k)+'</div><div class="rw">'+ch("d","1","\u2191",String(DBS.d))+ch("d","-1","\u2193",String(DBS.d))+'</div>'}
 function dbList(){
  var v=$("db-q").value.trim().toLowerCase(),D=DBD.packs||[];
  var act=!!v||DBS.on;
@@ -559,7 +560,7 @@ function dbList(){
  var sh=m.slice(0,DBS.lim);
  $("db-res").innerHTML=sh.map(dbCard).join("")+(m.length>sh.length?'<button type="button" class="more" id="db-more">+'+Math.min(40,m.length-sh.length)+'</button>':"")}
 function dbSearch(){DBS.lim=40;dbList()}
-$("db-f").addEventListener("click",function(e){e.stopPropagation();dbFm();$("db-fm").classList.toggle("hidden")});
+$("db-f").addEventListener("click",function(e){e.stopPropagation();dbFm();var m=$("db-fm");m.classList.toggle("hidden");if(!m.classList.contains("hidden")){m.classList.remove("up");if(m.getBoundingClientRect().bottom>window.innerHeight-8)m.classList.add("up")}});
 $("db-fm").addEventListener("click",function(e){e.stopPropagation();var b=e.target.closest("button");if(!b)return;
  if(b.dataset.f)DBS.fc=b.dataset.f;if(b.dataset.k)DBS.k=b.dataset.k;if(b.dataset.d)DBS.d=parseInt(b.dataset.d,10);
  DBS.on=!(DBS.fc==="all"&&DBS.k==="ln"&&DBS.d===-1);DBS.lim=40;dbFm();dbList()});
