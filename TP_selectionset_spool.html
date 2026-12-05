@@ -507,6 +507,7 @@ function tab(which) {
   $("result").classList.add("hidden");
 }
 $("tabA").addEventListener("click", () => tab("A")); $("tabB").addEventListener("click", () => tab("B"));
+if(location.hash==="#tabB")tab("B");else if(location.hash==="#tabA")tab("A");
 
 /* spool dump from the shared store */
 const k = s => String(s ?? "").trim().toLowerCase().replace(/[\s._()-]+/g, "");
