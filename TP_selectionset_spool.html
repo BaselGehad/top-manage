@@ -14,6 +14,8 @@
 .sr{display:flex;gap:10px;margin-top:8px}
 .sr input{flex:1;width:auto!important;min-width:0}
 label.pk{display:flex;align-items:center;gap:8px;margin-top:8px;direction:ltr;justify-content:flex-end}
+.reshead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:2px 0 12px}
+.reshead button.dl{margin-top:0}
 </style>
 </head>
 <body>
@@ -432,13 +434,13 @@ function fileNameFor(circuits) {
   return u.length === 1 ? `TP_${u[0]}_selectionset.xml` : `TP_combined_${u.map(x => String(parseInt(x, 10))).join("_")}.xml`;
 }
 function buildSpoolXml(groups) {
-  let first = true;
   let out = `<?xml version="1.0" encoding="UTF-8"?>
 <exchange xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://download.autodesk.com/us/navisworks/schemas/nw-exchange-12.0.xsd" units="m">
   <selectionsets>
     <viewfolder name="BASSEL GEHAD">
 `;
   for (const [c, g] of groups) {
+    let first = true;
     out += `      <selectionset name="${esc(c)}">
         <findspec mode="all" disjoint="0">
           <conditions>
@@ -484,10 +486,12 @@ function showResult(groups, notes) {
   if (chk.getElementsByTagName("parsererror").length) throw new Error(TM.tt("ملف XML الناتج غير صالح","The generated XML is not valid"));
   currentName = fileNameFor([...groups.keys()]);
   currentBlob = new Blob(["\uFEFF" + xml], { type: "application/xml" });
+  const hasIso = [...groups.values()].some(g => g.isos != null);
   let html = `<h2 class="msg-ok">${groups.size} <span class="en">selectionset</span></h2>
-    <table><thead><tr><th>${TM.tt("الدائرة","Circuit")}</th><th class="num">ISO</th><th class="num">${TM.tt("اسبولات","Spools")}</th></tr></thead><tbody>`;
-  for (const [c, g] of groups) html += `<tr><td class="circ">${esc(c)}</td><td class="num">${g.isos ?? ""}</td><td class="num">${g.spools.size}</td></tr>`;
-  html += `</tbody></table><p><span class="fname">${esc(currentName)}</span></p><button class="dl" id="dlbtn">${TM.tt("تحميل","Download")} <span class="en">XML</span></button>`;
+    <div class="reshead"><span class="fname">${esc(currentName)}</span><button class="dl" id="dlbtn">${TM.tt("تحميل","Download")} <span class="en">XML</span></button></div>
+    <table><thead><tr><th>${TM.tt("حزمة الاختبار","Test pack")}</th>${hasIso ? '<th class="num">ISO</th>' : ""}<th class="num">${TM.tt("اسبولات","Spools")}</th></tr></thead><tbody>`;
+  for (const [c, g] of groups) html += `<tr><td class="circ">${esc(c)}</td>${hasIso ? `<td class="num">${g.isos ?? ""}</td>` : ""}<td class="num">${g.spools.size}</td></tr>`;
+  html += `</tbody></table>`;
   $("result").classList.remove("hidden");
   $("summary").innerHTML = html;
   $("dlbtn").addEventListener("click", download);
@@ -583,6 +587,18 @@ function finishA(names) {
 }
 
 /* option B: uploaded two-column sheet (Testpack No + Spool No); the pairs go straight into the XML, no Spool Dump lookup */
+/* a spool name ends with SPnnn; its test pack is the same string without that suffix */
+function splitPair(a, b) {
+  const isSp = s => /SP\d+$/i.test(s);
+  const packOf = s => s.replace(/SP\d+$/i, "");
+  let spool, pack;
+  if (isSp(b) && !isSp(a)) { spool = b; pack = a; }
+  else if (isSp(a) && !isSp(b)) { spool = a; pack = b; }
+  else if (isSp(a) && isSp(b)) { spool = b; pack = packOf(a); }
+  else { spool = b; pack = a; }
+  if (!pack || /^\d+$/.test(pack) || !/[-_A-Za-z]/.test(pack)) pack = packOf(spool);
+  return [pack, spool];
+}
 function analyzeSheetB(rows) {
   let ti = 0, si = 1, hdr = -1;
   for (const r of rows) {
@@ -609,10 +625,11 @@ $("xlIn").addEventListener("change", async () => {
     if (!/\.xlsx$/i.test(f.name)) throw new Error(TM.tt("الملف يجب أن يكون .xlsx","File must be .xlsx"));
     const a = analyzeSheetB(await readFirstSheet(await f.arrayBuffer()));
     if (!a.pairs.length) throw new Error(TM.tt("لا توجد صفوف صالحة","No valid rows"));
-    const groups = new Map(); // tp -> {spools:Set}
-    for (const [c, v] of a.pairs) {
-      let g = groups.get(c); if (!g) { g = { spools: new Set() }; groups.set(c, g); }
-      g.spools.add(v);
+    const groups = new Map(); // test pack -> {spools:Set}
+    for (const [c0, v0] of a.pairs) {
+      const [pack, spool] = splitPair(c0, v0);
+      let g = groups.get(pack); if (!g) { g = { spools: new Set() }; groups.set(pack, g); }
+      g.spools.add(spool);
     }
     const notes = [];
     if (a.bad.length) notes.push(`<li class="msg-err">${a.bad.length} ${TM.tt("صف ناقص تم تجاهله","incomplete rows ignored")}: <span class="en">${rowsText(a.bad)}</span></li>`);
