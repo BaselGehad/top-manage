@@ -49,6 +49,17 @@ i.no{font-style:normal;color:var(--muted);opacity:.85}
 .pp-h{display:flex;justify-content:space-between;margin-bottom:6px}
 .pp-b,.pp-o{background:none;border:1px solid var(--line);color:var(--g);border-radius:999px;padding:4px 14px;font:inherit;font-size:.85rem;cursor:pointer}
 @media(min-width:700px){.wc{max-width:560px}.kv div{justify-content:flex-start;gap:18px}.kv span{min-width:130px}.kv b{text-align:start}}
+/* wide-screen tool rail */
+.tm-side{display:none}
+@media(min-width:1100px){
+ body{padding-left:96px}
+ .tm-side{position:fixed;left:0;top:0;bottom:0;width:96px;z-index:30;display:flex;flex-direction:column;gap:3px;padding:12px 9px;overflow-y:auto;background:var(--bg2);border-right:1px solid var(--line)}
+ .tm-side-a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 5px;border-radius:14px;color:var(--muted);text-decoration:none;font-size:.62rem;line-height:1.15;text-align:center;letter-spacing:.1px;transition:background .15s,color .15s}
+ .tm-side-a svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .tm-side-a:hover{background:var(--card);color:var(--ink)}
+ .tm-side-a.on{background:var(--over);color:var(--g);font-weight:600}
+ .tm-side-a.on svg{stroke-width:2.1}
+}
 </style>
 </head>
 <body>
@@ -214,6 +225,22 @@ F.forEach(function(i){$(i).addEventListener("input",render)});
 $("clr").onclick=function(){setOnly("","")};
 if(/demo=1/.test(location.search)){demo();render()}
 else{D.loading=true;render();loadReal().then(function(){D.loading=false;render()});TM.store.onchange(function(){D.list=[];D.by={};D.byIso={};D.ready=false;D.msg="";D.loading=true;render();loadReal().then(function(){D.loading=false;render()})})}
+</script>
+
+<script>
+/* ---- wide-screen tool rail (this page only) ---- */
+var SIDE=[{href:"index.html",en:"Home",ar:"\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629",ic:'<path d="M3 10.7 12 3l9 7.7"/><path d="M5.6 9.8V21h12.8V9.8"/>'},
+{href:"TP_selectionset_tool.html",en:"By System Path",ic:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/>'},
+{href:"TP_selectionset_spool.html",en:"By Spool Name",ic:'<path d="M20.6 13.4L11 3.8A2 2 0 0 0 9.6 3.2H5a2 2 0 0 0-2 2v4.6c0 .5.2 1 .6 1.4l9.6 9.6a2 2 0 0 0 2.8 0l4.6-4.6a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'},
+{href:"TP_monitor_tool_no_index.html",en:"TP Dashboard",ic:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'},
+{href:"TP_wasla.html",en:"Find",ic:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'},
+{href:"TP_pdf2xlsx.html",en:"PDF to Excel",ic:'<path d="M6 2h8l4 4v6M6 2v20h6"/><path d="M14 2v4h4"/><rect x="13" y="14" width="9" height="8" rx="1"/><path d="M13 18h9M17.5 14v8"/>'}];
+function sideBar(){if(document.getElementById("tm-side"))return;var lg=(window.TM&&TM.lang)||"ar";var here=location.pathname.split("/").pop()||"index.html";if(!here)here="index.html";
+ var n=document.createElement("nav");n.id="tm-side";n.className="tm-side";n.setAttribute("aria-label","Tools");
+ n.innerHTML=SIDE.map(function(it){var on=(it.href===here)?" on":"",lab=(lg==="en")?it.en:(it.ar||it.en);
+  return '<a class="tm-side-a'+on+'" href="'+it.href+'" title="'+lab+'"><svg viewBox="0 0 24 24">'+it.ic+'</svg><span>'+lab+'</span></a>'}).join("");
+ document.body.appendChild(n)}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",sideBar);else sideBar();
 </script>
 </body>
 </html>
