@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navisworks | Top Manage</title>
+<meta name="theme-color" content="#3b2d29">
+<link rel="stylesheet" href="tm.css?v=28">
+<script src="tm.js?v=27"></script>
+<style>
+main.nav{max-width:1360px}
+.hub{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:24px;padding:26px 30px 30px;margin-top:16px;box-shadow:0 12px 30px -16px var(--shadow)}
+.hub-h{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
+.hub-t{display:flex;align-items:center;gap:12px}
+.hub-t b{font-size:1.25rem;direction:ltr;line-height:1}
+.hub-ico{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--g),var(--g2));flex:0 0 46px}
+.hub-ico svg{width:24px;height:24px;stroke:var(--accink);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.q{width:34px;height:34px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.95rem;color:var(--muted);background:transparent;border:1px solid var(--line);flex:0 0 34px}
+.q:hover{color:var(--g);border-color:var(--g)}
+.help{margin:0 0 18px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);color:var(--muted);font-size:.9rem;line-height:1.9}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.tile{display:flex;flex-direction:column;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:22px 24px 18px;color:inherit;text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s}
+.tile:hover,.tile:focus-visible{transform:translateY(-3px);border-color:var(--g);box-shadow:0 14px 34px var(--shadow);outline:none}
+.tile-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:2px}
+.tile-ico{width:48px;height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--over),transparent);border:1px solid var(--g2);flex:0 0 48px}
+.tile-ico svg{width:24px;height:24px;stroke:var(--g);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.new{font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:8px;background:rgba(76,175,80,.13);color:#2e7d32;border:1px solid rgba(76,175,80,.28);line-height:1.4}
+[data-theme=dark] .new{color:#a5d6a7;background:rgba(165,214,167,.12);border-color:rgba(165,214,167,.26)}
+.tile .k{font-size:.8rem;color:var(--muted);letter-spacing:.06em}
+html[dir=rtl] .tile .k{letter-spacing:0;font-size:.84rem}
+.tile b{font-size:1.05rem;line-height:1.5;direction:ltr;display:block}
+html[dir=rtl] .tile b{text-align:right}
+.tile p{color:var(--muted);font-size:.9rem;line-height:1.85;margin:0}
+.tile .go{margin-top:auto;padding-top:10px;color:var(--g);font-weight:600;font-size:.92rem;align-self:flex-end}
+@media(max-width:900px){.tiles{grid-template-columns:1fr}.hub{padding:20px 18px 22px}main.nav{padding-top:18px}}
+</style>
+</head>
+<body>
+<script>TM.bar({home:"index.html",lang:true,crumbs:[["الرئيسية","Home","index.html"],["الأدوات","Tools","index.html#tools"],["Navisworks","Navisworks"]]})</script>
+<main class="nav">
+  <section class="hub">
+    <div class="hub-h">
+      <div class="hub-t">
+        <b>Navisworks</b>
+        <span class="hub-ico"><svg viewBox="0 0 24 24"><path d="M12 2.6 21 7v10l-9 4.4L3 17V7z"/><path d="M3 7l9 4.4L21 7M12 11.4V21.4"/></svg></span>
+      </div>
+      <button class="q" id="qbtn" type="button" aria-label="?" data-en-aria="?">?</button>
+    </div>
+    <p class="help hidden" id="help" data-ar="ثلاث طرق لبناء مجموعات التحديد: باسم الاسبول، بمسار النظام، أو بهما معًا. اختر الأداة المناسبة." data-en="Three ways to build selection sets: by spool name, by system path, or both together. Pick the tool you need.">ثلاث طرق لبناء مجموعات التحديد: باسم الاسبول، بمسار النظام، أو بهما معًا. اختر الأداة المناسبة.</p>
+    <div class="tiles">
+
+      <a class="tile" href="TP_selectionset_spool.html">
+        <div class="tile-h">
+          <span class="tile-ico"><svg viewBox="0 0 24 24"><path d="M20.6 13.4L11 3.8A2 2 0 0 0 9.6 3.2H5a2 2 0 0 0-2 2v4.6c0 .5.2 1 .6 1.4l9.6 9.6a2 2 0 0 0 2.8 0l4.6-4.6a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>
+        </div>
+        <span class="k" data-en="Selection sets">مجموعات تحديد</span>
+        <b>By Spool Name</b>
+        <p data-ar="ملف مجموعات تحديد بمطابقة Spool Name من Spool Dump." data-en="Selection-set XML matching Spool Name, from the Spool Dump.">ملف مجموعات تحديد بمطابقة Spool Name من Spool Dump.</p>
+        <span class="go" data-en="Open →">افتح ←</span>
+      </a>
+
+      <a class="tile" href="TP_selectionset_tool.html">
+        <div class="tile-h">
+          <span class="tile-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg></span>
+        </div>
+        <span class="k" data-en="Selection sets">مجموعات تحديد</span>
+        <b>By System Path</b>
+        <p data-ar="ملف مجموعات تحديد بمطابقة System Path من رقم الدائرة أو من ملف إكسل." data-en="Selection-set XML matching System Path, from a test pack number or an Excel sheet.">ملف مجموعات تحديد بمطابقة System Path من رقم الدائرة أو من ملف إكسل.</p>
+        <span class="go" data-en="Open →">افتح ←</span>
+      </a>
+
+      <a class="tile" href="TP_selectionset_spoolpath.html">
+        <div class="tile-h">
+          <span class="tile-ico"><svg viewBox="0 0 24 24"><path d="M20.6 13.4L11 3.8A2 2 0 0 0 9.6 3.2H5a2 2 0 0 0-2 2v4.6c0 .5.2 1 .6 1.4l9.6 9.6a2 2 0 0 0 2.8 0l4.6-4.6a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/><path d="M15.4 12.2h4.4M17.6 10v4.4"/></svg></span>
+          <span class="new" data-en="New">جديد</span>
+        </div>
+        <span class="k" data-en="Selection sets">مجموعات تحديد</span>
+        <b>Spool Name + System Path</b>
+        <p data-ar="اسبولات مع سابورتاتها: شرط Spool Name للاسبولات وشرط System Path للسابورتات، مضيّق على الخطوط اللي ليها اسبول في نفس التست باك." data-en="Spools with their supports: a Spool Name condition for the spools and a System Path condition for the supports, narrowed to the lines that have a spool in the same test pack.">اسبولات مع سابورتاتها: شرط Spool Name للاسبولات وشرط System Path للسابورتات، مضيّق على الخطوط اللي ليها اسبول في نفس التست باك.</p>
+        <span class="go" data-en="Open →">افتح ←</span>
+      </a>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+var L="ar";try{L=localStorage.getItem("tm-lang")==="en"?"en":"ar"}catch(e){}
+function applyLang(){
+  document.documentElement.lang=L;
+  document.documentElement.dir=L==="en"?"ltr":"rtl";
+  var q=document.querySelectorAll("[data-en]");
+  for(var i=0;i<q.length;i++){var e=q[i],t=L==="en"?e.getAttribute("data-en"):e.getAttribute("data-ar");if(t!=null)e.textContent=t}
+  var cb=document.querySelector(".tm-crumbs");
+  if(cb){
+    var cr=L==="en"?[["Home","index.html"],["Tools","index.html#tools"],["Navisworks",""]]:[["الرئيسية","index.html"],["الأدوات","index.html#tools"],["Navisworks",""]];
+    cb.innerHTML=cr.map(function(x,i){return (i?'<span class="sep">/</span>':"")+(x[1]?'<a href="'+x[1]+'">'+x[0]+'</a>':'<b class="cur">'+x[0]+'</b>')}).join("");
+  }
+  var lb=document.getElementById("tm-lang-btn");
+  if(lb)lb.textContent=L==="en"?"\u0639":"EN";
+}
+applyLang();
+var lb0=document.getElementById("tm-lang-btn");
+if(lb0){var nb=lb0.cloneNode(true);lb0.parentNode.replaceChild(nb,lb0);nb.addEventListener("click",function(){L=L==="en"?"ar":"en";try{localStorage.setItem("tm-lang",L)}catch(e){}applyLang()})}
+var qb=document.getElementById("qbtn"),hp=document.getElementById("help");
+qb.addEventListener("click",function(){hp.classList.toggle("hidden")});
+})();
+</script>
+</body>
+</html>
