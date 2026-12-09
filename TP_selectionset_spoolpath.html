@@ -4,12 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spool Name + System Path | Top Manage</title>
-<meta name="theme-color" content="#3b2d29">
-<link rel="stylesheet" href="tm.css?v=28">
-<script src="tm.js?v=27"></script>
+<meta name="theme-color" content="#0d1a2b">
+<link rel="stylesheet" href="tm.css?v=30">
+<script src="tm.js?v=30"></script>
 <style>
 .reshead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:2px 0 12px}
 .reshead button.dl{margin-top:0}
+.tabs{display:flex;gap:10px;margin-top:18px}
+.tab{flex:1;padding:14px 10px;font-size:1.05rem;font-weight:600}
+.tab.on{background:linear-gradient(135deg,var(--g),var(--g2));color:var(--accink);border:0}
+.sr{display:flex;gap:10px;margin-top:8px}
+.sr input{flex:1;width:auto!important;min-width:0}
+label.pk{display:flex;align-items:center;gap:8px;margin-top:8px;direction:ltr;justify-content:flex-end}
 .how{margin-top:12px;font-size:.85rem;color:var(--muted);line-height:1.9}
 .how b{color:var(--ink)}
 .how code{direction:ltr;unicode-bidi:isolate;font-family:Consolas,"SF Mono",monospace;font-size:.8rem;background:var(--chip);padding:1px 5px;border-radius:5px}
@@ -21,7 +27,26 @@
   <h1>Selection Set XML</h1>
   <p class="sub"><span class="en">Spool Name + System Path</span></p>
 
-  <div class="card">
+  <div class="tabs">
+    <button type="button" class="tab on" id="tabA" data-ar="برقم الدائرة" data-en="By circuit number">برقم الدائرة</button>
+    <button type="button" class="tab" id="tabB" data-ar="من ملف Excel" data-en="From Excel file">من ملف Excel</button>
+  </div>
+
+  <div class="card" id="panA">
+    <div id="aMissing" class="hidden">
+      <h2 class="warn" data-ar="الشيت الناقص" data-en="Missing sheet">الشيت الناقص</h2>
+      <p id="aMissingText" style="line-height:1.9;margin:6px 0 12px"></p>
+      <a class="tm-btn" href="index.html#data" style="display:inline-flex" data-ar="رفع الملفات من الصفحة الرئيسية ←" data-en="Upload files on the home page →">رفع الملفات من الصفحة الرئيسية ←</a>
+    </div>
+    <div id="aForm">
+      <label for="tpNum" data-ar="رقم الدائرة" data-en="Circuit number">رقم الدائرة</label>
+      <div class="sr"><input type="text" id="tpNum" placeholder="3382" inputmode="text" autocomplete="off"><button type="button" class="pri" id="tpGo" data-ar="بحث" data-en="Search">بحث</button></div>
+      <div class="note" id="aSrc"></div>
+      <div id="aPick" class="hidden"></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="panB">
     <div class="tm-drop" id="zone">
       <svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg>
       <b data-ar="اسحب ملف Excel هنا" data-en="Drag an Excel file here">اسحب ملف Excel هنا</b>
@@ -394,6 +419,108 @@ function fileNameFor(packs){
   return u.length===1?("TP_"+u[0]+"_spools_supports.xml"):("TP_combined_"+u.join("_")+"_spools_supports.xml");
 }
 
+
+/* ---------- circuit number mode: reads the Spool Dump from the device store ---------- */
+var circuitMode=false, spoolRef=null;
+function K(s){return String(s==null?"":s).trim().toLowerCase().replace(/[\s._()\-\/]+/g,"")}
+var TP_KEYS=["testpackno","testpacknumber","testpack","circuitno","circuit","tpno","tp","packno","pack"];
+var ISO_KEYS=["isonumber","iso","isono","lineno","line","linenumber"];
+var SPOOL_KEYS=["spoolno","spoolnumber","spoolnum","spool","spoolname"];
+function pickCol(low,keys){for(var i=0;i<keys.length;i++){var j=low.indexOf(keys[i]);if(j>=0)return j}return -1}
+/* SpoolName in Navisworks = ISO with underscores after the unit and before the sheet number, then the spool no */
+function spoolNameOf(iso,sp){var p=String(iso).split("-");return (p.length>=3?p[0]+"_"+p.slice(1,-1).join("-")+"_"+p[p.length-1]:String(iso))+String(sp)}
+function ptjNum(c){var m=/(\d{5})-[A-Za-z]$/.exec(String(c))||/PTJ-?0*(\d+)/i.exec(String(c));return m?String(parseInt(m[1],10)):null}
+function hasCells(cells){for(var i=0;i<cells.length;i++){if(cells[i]!==undefined&&String(cells[i]).trim()!=="")return true}return false}
+
+async function findSpool(){
+  spoolRef=null;
+  var list=[];try{list=await TM.store.list()}catch(e){}
+  var seen=false;
+  for(var i=0;i<list.length;i++){
+    var m=list[i];
+    if(!/\.(xlsb|xlsx|csv)$/i.test(m.name))continue;
+    try{
+      var f=await TM.store.get(m.name);if(!f)continue;
+      var hdr=null;
+      await tmReadRows(f,m.name,function(cells){if(hasCells(cells)){hdr=cells;return true}return false});
+      if(!hdr)continue;
+      var low=hdr.map(K), tp=pickCol(low,TP_KEYS), iso=pickCol(low,ISO_KEYS), sp=pickCol(low,SPOOL_KEYS);
+      if(tp>=0)seen=true;
+      if(tp>=0&&iso>=0&&sp>=0&&iso!==sp){spoolRef={name:m.name,tp:tp,iso:iso,spool:sp};return {ok:true}}
+    }catch(e){}
+  }
+  return {ok:false,seen:seen,any:list.length>0};
+}
+async function refreshA(){
+  var r=await findSpool();
+  $("aMissing").classList.toggle("hidden",r.ok);
+  $("aForm").classList.toggle("hidden",!r.ok);
+  if(r.ok){$("aSrc").textContent=spoolRef.name;return}
+  $("aMissingText").innerHTML=r.seen
+    ? tt('<span class="en">Spool Dump</span> مش فيه الأعمدة <span class="en">Testpack No</span> و <span class="en">ISO Number</span> و <span class="en">Spool No</span>.','<span class="en">Spool Dump</span> is missing a <span class="en">Testpack No</span>, <span class="en">ISO Number</span> or <span class="en">Spool No</span> column.')
+    : tt('<b><span class="en">Spool Dump</span></b> مش مرفوع. ارفعه من الصفحة الرئيسية.','<b><span class="en">Spool Dump</span></b> not uploaded. Upload it on the home page.');
+}
+function tab(w){
+  $("tabA").classList.toggle("on",w==="A");$("tabB").classList.toggle("on",w==="B");
+  $("panA").classList.toggle("hidden",w!=="A");$("panB").classList.toggle("hidden",w!=="B");
+  $("result").classList.add("hidden");
+}
+function buildPacks(names,hit){
+  reset(); circuitMode=true;
+  var cols={tp:0,area:1,line:2,spool:3};
+  for(var i=0;i<names.length;i++){
+    var rows=hit.get(names[i]);
+    for(var j=0;j<rows.length;j++){
+      S.rows++;
+      var iso=rows[j][0], sp=rows[j][1];
+      if(!iso||!sp){S.badName++;continue}
+      var full=spoolNameOf(iso,sp), p=full.split("_");
+      addRow([names[i],p[0],p[1],p.slice(2).join("_")],cols);
+    }
+  }
+  render();
+}
+function showPicker(names,hit){
+  var pre=names.filter(function(n){return /1B03/i.test(n)});
+  var on=pre.length?pre:names;
+  $("aPick").innerHTML='<div class="note">'+tt("أكتر من دائرة بالرقم ده. اختار:","Several circuits match. Choose:")+'</div>'
+    +names.map(function(n,i){return '<label class="pk"><input type="checkbox" value="'+i+'"'+(on.indexOf(n)>=0?' checked':'')+'> <span class="en">'+esc(n)+'</span> <small>('+hit.get(n).length+')</small></label>'}).join("")
+    +'<button type="button" class="pri" id="pkGo" style="margin-top:10px">'+tt("إنشاء","Create")+'</button>';
+  $("aPick").classList.remove("hidden");
+  $("pkGo").addEventListener("click",function(){
+    var ch=[].slice.call($("aPick").querySelectorAll("input:checked")).map(function(x){return names[+x.value]});
+    if(ch.length)buildPacks(ch,hit);
+  });
+}
+async function searchA(){
+  var q=$("tpNum").value.trim();if(!q||!spoolRef)return;
+  var ql=q.toLowerCase(),qn=/^\d+$/.test(q)?String(parseInt(q,10)):null;
+  $("aPick").classList.add("hidden");$("result").classList.add("hidden");
+  $("tpGo").disabled=true;var prev=$("aSrc").textContent;
+  $("aSrc").textContent=tt("جارٍ القراءة…","Reading…");
+  try{
+    var f=await TM.store.get(spoolRef.name);
+    var hit=new Map(),n=0;
+    await tmReadRows(f,spoolRef.name,function(cells){
+      var tp=String(cells[spoolRef.tp]==null?"":cells[spoolRef.tp]).replace(/\u00a0/g," ").trim();
+      if(!tp)return false;
+      var ok=tp.toLowerCase()===ql||(qn!==null&&ptjNum(tp)===qn)||tp.toLowerCase().indexOf(ql)>=0;
+      if(!ok)return false;
+      var iso=String(cells[spoolRef.iso]==null?"":cells[spoolRef.iso]).trim();
+      var sp=String(cells[spoolRef.spool]==null?"":cells[spoolRef.spool]).trim();
+      var a=hit.get(tp);if(!a){a=[];hit.set(tp,a)}
+      a.push([iso,sp]);n++;
+      if(n%5000===0)$("aSrc").textContent=n.toLocaleString()+" …";
+      return false;
+    });
+    $("aSrc").textContent=spoolRef.name;
+    if(!hit.size){showError(tt("لا توجد دائرة بهذا الرقم","No circuit with this number"));return}
+    var names=[...hit.keys()].sort();
+    if(names.length===1)buildPacks(names,hit);else showPicker(names,hit);
+  }catch(e){showError(e&&e.message?e.message:tt("تعذّر قراءة الملف","Could not read the file"));$("aSrc").textContent=prev}
+  finally{$("tpGo").disabled=false}
+}
+
 /* ---------- UI ---------- */
 var blob=null,name="";
 function download(){
@@ -417,7 +544,7 @@ function render(){
   blob=new Blob(["\uFEFF"+xml],{type:"application/xml"});
   var totSp=0,totNs=0,totNp=0;
   list.forEach(function(p){totSp+=p.spools;totNs+=p.nSpool;totNp+=p.nPath});
-  var h='<h2 class="msg-ok">'+list.length+" "+tt("مجموعات تحديد","selection sets")+'</h2>'+
+  var h='<h2 class="msg-ok">'+(list.length===1?tt("مجموعة تحديد واحدة","1 selection set"):list.length+" "+tt("مجموعات تحديد","selection sets"))+'</h2>'+
     '<div class="reshead"><span class="fname">'+esc(name)+'</span><button class="dl" id="dlbtn">'+tt("تحميل","Download")+' <span class="en">XML</span></button></div>'+
     '<table><thead><tr><th>'+tt("حزمة الاختبار","Test pack")+'</th><th class="num">'+tt("اسبولات","Spools")+'</th><th class="num"><span class="en">Spool Name</span></th><th class="num"><span class="en">System Path</span></th><th class="num">'+tt("إجمالي","Total")+'</th></tr></thead><tbody>';
   list.forEach(function(p){
@@ -432,7 +559,7 @@ function render(){
   var bad=S.badName+S.noPack;
   if(bad)notes.push('<li class="msg-err">'+bad+" "+tt("صف تم تجاهله (ناقص رقم تست باك أو اسم اسبول)","rows skipped (missing test pack or spool name)")+'</li>');
   if(S.skipped)notes.push('<li class="msg-warn">'+S.skipped+" "+tt("اسبول مكرر تم تجاهله","duplicate spools ignored")+'</li>');
-  if(S.unusual)notes.push('<li class="msg-warn">'+S.unusual+" "+tt("اسم اسبول مش منتهي بـ SP + رقم، اتقرأ عادي","spool names not ending in SP + number, read as they are")+'</li>');
+  if(S.unusual&&!circuitMode)notes.push('<li class="msg-warn">'+S.unusual+" "+tt("اسم اسبول مش منتهي بـ SP + رقم، اتقرأ عادي","spool names not ending in SP + number, read as they are")+'</li>');
   var splitLines=[];
   list.forEach(function(p){p.split.forEach(function(s){if(splitLines.indexOf(s)<0)splitLines.push(s)})});
   if(splitLines.length)notes.push('<li>'+tt("خطوط ظاهرة في أكتر من تست باك، فاتكتبت بأسماء الاسبولات نفسها بدل البادئة:","lines that appear under more than one test pack, written as exact spool names instead of the prefix:")+' <span class="en">'+esc(splitLines.slice(0,6).join(", "))+(splitLines.length>6?" ...": "")+'</span></li>');
@@ -477,6 +604,12 @@ async function run(file){
     $("src").textContent=file.name;
   }finally{busy=false}
 }
+$("tpGo").addEventListener("click",searchA);
+$("tpNum").addEventListener("keydown",function(e){if(e.key==="Enter")searchA()});
+$("tabA").addEventListener("click",function(){tab("A")});
+$("tabB").addEventListener("click",function(){tab("B")});
+if(location.hash==="#tabB")tab("B");else tab("A");
+TM.store.onchange(refreshA);refreshA();
 var zone=$("zone"),inp=$("xlIn");
 TM.dropInput(zone,inp);
 inp.addEventListener("change",function(){
