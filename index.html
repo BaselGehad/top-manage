@@ -281,14 +281,10 @@ var UI={
   empty:"No tool matches your search.",foot:""}
 };
 var TOOLS=[
- {href:"TP_selectionset_tool.html",
-  icon:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>',
-  ar:{tag:"نافيسووركس",name:"By System Path",desc:"ملف مجموعات تحديد بمطابقة System Path من رقم الدائرة أو من ملف إكسل."},
-  en:{tag:"Navisworks",name:"By System Path",desc:"Selection-set XML matching System Path, from a test pack number or an Excel sheet."}},
- {href:"TP_selectionset_spool.html",
-  icon:'<svg viewBox="0 0 24 24"><path d="M20.6 13.4L11 3.8A2 2 0 0 0 9.6 3.2H5a2 2 0 0 0-2 2v4.6c0 .5.2 1 .6 1.4l9.6 9.6a2 2 0 0 0 2.8 0l4.6-4.6a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
-  ar:{tag:"نافيسووركس",name:"By Spool Name",desc:"ملف مجموعات تحديد بمطابقة Spool Name من Spool Dump."},
-  en:{tag:"Navisworks",name:"By Spool Name",desc:"Selection-set XML matching Spool Name, from the Spool Dump."}},
+ {href:"navisworks.html",
+  icon:'<svg viewBox="0 0 24 24"><path d="M12 2.6 21 7v10l-9 4.4L3 17V7z"/><path d="M3 7l9 4.4L21 7M12 11.4V21.4"/></svg>',
+  ar:{tag:"نافيسووركس",name:"Navisworks",desc:"مجموعات تحديد: باسم الاسبول، بمسار النظام، أو بهما معًا."},
+  en:{tag:"Navisworks",name:"Navisworks",desc:"Selection sets: by spool name, by system path, or both."}},
  {href:"TP_monitor_tool_no_index.html",
   icon:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
   ar:{tag:"المتابعة",name:"TP Dashboard",desc:"ملف متابعة لحزمة الاختبار."},
@@ -413,7 +409,7 @@ function appIndex(){
   {t:"item",ic:"set",ar:"المظهر",en:"Theme",kw:"مظهر داكن فاتح ثيم theme dark light",go:function(){TM.setTheme(TM.getTheme()==="dark"?"light":"dark")}}
  ];
  ["Spool Dump","Weld Dump","Inventory","MTO","TP Technip","Supports"].forEach(function(n){A.push({t:"item",ic:"data",ar:n,en:n,kw:"ملف مطلوب required file "+n+(n==="Inventory"?" مخزون جرد":n==="MTO"?" مواد":n==="TP Technip"?" تكنيب حزم اختبار test pack":n==="Supports"?" سابورتات سابورت دعامات supports support":" لحام سبول"),go:function(){showDm(true)}})});
- TOOLS.forEach(function(t){if(t.soon)return;A.push({t:"tool",ic:null,tool:t,ar:t.ar.name,en:t.en.name,kw:[t.ar.name,t.ar.tag,t.ar.desc,t.en.name,t.en.tag,t.en.desc].join(" ")+(t.href.indexOf("selection")>=0?" navisworks نافيسوركس xml selection set مجموعات تحديد circuit دائرة test pack":" monitor مراقب متابعة"),go:function(){location.href=t.href}})});
+ TOOLS.forEach(function(t){if(t.soon)return;A.push({t:"tool",ic:null,tool:t,ar:t.ar.name,en:t.en.name,kw:[t.ar.name,t.ar.tag,t.ar.desc,t.en.name,t.en.tag,t.en.desc].join(" ")+(t.href.indexOf("selection")>=0||t.href.indexOf("navisworks")>=0?" navisworks نافيسوركس xml selection set مجموعات تحديد circuit دائرة test pack":" monitor مراقب متابعة"),go:function(){location.href=t.href}})});
  return A;
 }
 function leaveSr(){$("sr").classList.add("hidden");showTp(false)}
