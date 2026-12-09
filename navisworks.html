@@ -8,6 +8,25 @@
 <link rel="stylesheet" href="tm.css?v=28">
 <script src="tm.js?v=27"></script>
 <style>
+.tm-bar .search{position:relative;display:flex;align-items:center;flex:0 1 260px;width:100%}
+.tm-bar .search input{width:100%;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-size:.95rem;font-family:inherit;outline:none}
+.tm-bar .search input:focus{border-color:var(--g)}
+.tm-bar .search input::placeholder{color:var(--muted)}
+.tm-bar .search input{padding-inline-start:40px}
+.tm-bar .search #sbtn{position:absolute;inset-inline-start:0;border:0;background:none;pointer-events:none}
+.tm-bar .search #sx{display:none}
+@media(max-width:700px){
+ .tm-bar .search{flex:0 0 auto;width:auto}
+ .tm-bar .search input{display:none}
+ .tm-bar .search #sbtn{position:static;border:1px solid var(--line);background:var(--bg2);pointer-events:auto}
+ .tm-bar.srch-open .tm-nm,.tm-bar.srch-open #tm-lang-btn,.tm-bar.srch-open #tm-theme-btn{display:none}
+ .tm-bar.srch-open .tm-slot{flex:1}
+ .tm-bar.srch-open .search{flex:1;width:100%}
+ .tm-bar.srch-open .search input{display:block;flex:1;min-width:0;padding-inline-start:14px}
+ .tm-bar.srch-open .search #sbtn{display:none}
+ .tm-bar.srch-open .search #sx{display:flex;margin-inline-start:8px}
+}
+.empty{color:var(--muted);padding:30px 0;text-align:center}
 main.nav{max-width:1360px}
 .hub{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:24px;padding:26px 30px 30px;margin-top:16px;box-shadow:0 12px 30px -16px var(--shadow)}
 .hub-h{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
@@ -80,11 +99,14 @@ html[dir=rtl] .tile b{text-align:right}
         <span class="go" data-en="Open →">افتح ←</span>
       </a>
     </div>
+    <p class="empty" id="nores" style="display:none" data-ar="مفيش أداة بالاسم ده." data-en="No tool matches that name.">مفيش أداة بالاسم ده.</p>
   </section>
 </main>
 <script>
 (function(){
 var L="ar";try{L=localStorage.getItem("tm-lang")==="en"?"en":"ar"}catch(e){}
+var slot=document.getElementById("tm-slot");
+if(slot)slot.innerHTML='<div class="search" id="srch"><button class="tm-btn tm-ic" id="sbtn" type="button"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><input id="q" type="search" autocomplete="off"><button class="tm-btn tm-ic" id="sx" type="button" aria-label="x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
 function applyLang(){
   document.documentElement.lang=L;
   document.documentElement.dir=L==="en"?"ltr":"rtl";
@@ -97,12 +119,26 @@ function applyLang(){
   }
   var lb=document.getElementById("tm-lang-btn");
   if(lb)lb.textContent=L==="en"?"\u0639":"EN";
+  var qi=document.getElementById("q");
+  if(qi){var ph=L==="en"?"Search tools":"ابحث عن أداة";qi.placeholder=ph;qi.setAttribute("aria-label",ph)}
 }
 applyLang();
 var lb0=document.getElementById("tm-lang-btn");
 if(lb0){var nb=lb0.cloneNode(true);lb0.parentNode.replaceChild(nb,lb0);nb.addEventListener("click",function(){L=L==="en"?"ar":"en";try{localStorage.setItem("tm-lang",L)}catch(e){}applyLang()})}
 var qb=document.getElementById("qbtn"),hp=document.getElementById("help");
 qb.addEventListener("click",function(){hp.classList.toggle("hidden")});
+function nrm(s){return String(s||"").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim()}
+var tiles=[],qi=document.getElementById("q"),sx=document.getElementById("sx"),sbtn=document.getElementById("sbtn"),bar=document.getElementById("tm-bar"),nores=document.getElementById("nores");
+var tl=document.querySelectorAll(".tile");
+for(var i=0;i<tl.length;i++){var e=tl[i],s=e.textContent||"",ds=e.querySelectorAll("[data-en],[data-ar]");for(var j=0;j<ds.length;j++)s+=" "+(ds[j].getAttribute("data-en")||"")+" "+(ds[j].getAttribute("data-ar")||"");tiles.push({el:e,hay:nrm(s)})}
+function runFilter(){
+  var v=nrm(qi?qi.value:""),shown=0;
+  for(var k=0;k<tiles.length;k++){var hit=!v||tiles[k].hay.indexOf(v)>=0;tiles[k].el.style.display=hit?"":"none";if(hit)shown++}
+  if(nores)nores.style.display=shown?"none":"block";
+}
+if(qi){qi.addEventListener("input",runFilter);qi.addEventListener("search",runFilter)}
+if(sx)sx.addEventListener("click",function(){if(qi){qi.value="";runFilter();qi.focus()}if(bar)bar.classList.remove("srch-open")});
+if(sbtn)sbtn.addEventListener("click",function(){if(bar)bar.classList.add("srch-open");if(qi)qi.focus()});
 })();
 </script>
 </body>
