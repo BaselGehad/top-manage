@@ -314,7 +314,8 @@ function parseName(v){
   return{a:a,l:l,t:t,full:a+"_"+l+"_"+t};
 }
 function addRow(cells,cols){
-  var pack=String(cells[cols.tp]==null?"":cells[cols.tp]).trim();
+  var pack=String(cells[cols.tp]==null?"":cells[cols.tp]).replace(/\u00a0/g," ").trim();
+  if(/^(0+(?:[.,]0+)?|#n\/a|n\/a|na|-+|—)$/i.test(pack))pack="";
   var full=null;
   if(cols.name>=0){var r=parseName(cells[cols.name]);if(r){full=r.full;if(!/SP\d+$/i.test(r.t))S.unusual++}}
   else{
