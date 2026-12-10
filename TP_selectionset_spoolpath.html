@@ -548,7 +548,8 @@ var xmlMode="table", circPacks=null, circStats=null, lastXml=null;
 var VF_KEY="tm-ss-vfolder", VF_DEFAULT="test packs from instinct";
 function tv(v){return String(v==null?"":v).replace(/\u00a0/g," ").trim()}
 var RE_CIRCUIT_NUM=/^\d{1,6}$/;
-/* the circuit itself: a cell may carry a length after "---" (e.g. 14-1B03-…-PTJ-02132-A---204.844) */
+/* the circuit part of a cell, used only to look the circuit up in the dump: a cell may carry a length
+   after "---" (14-1B03-…-PTJ-02132-A---204.844). The selection set keeps the whole cell text. */
 function circuitOf(v){var s=tv(v);var i=s.indexOf("---");if(i>0)s=s.slice(0,i).trim();return s}
 function looksCircuit(v){if(!v)return false;if(RE_CIRCUIT_NUM.test(v))return true;return /PT[A-Z]/i.test(v)}
 /* the column holding the circuit numbers, or -1 when the sheet is not a circuit list */
@@ -670,7 +671,7 @@ async function runCircuits(names,stats){
   if(!r.ok){showCircuitsNoDump(r);return}
   var f=await TM.store.get(spoolRef.name);
   var want={},acc={},i;
-  for(i=0;i<names.length;i++)want[names[i].toLowerCase()]=1;
+  for(i=0;i<names.length;i++)want[names[i].key]=1;
   var aCol=spoolRef.area, lCol=spoolRef.line;
   var srcPrev=$("src").textContent;
   $("src").textContent=tt("جارٍ البحث في Spool Dump…","Reading the Spool Dump…");
@@ -691,9 +692,9 @@ async function runCircuits(names,stats){
   });
   circPacks=[];var unresolved=[];
   for(i=0;i<names.length;i++){
-    var g2=acc[names[i].toLowerCase()];
-    if(!g2||!Object.keys(g2.spools).length){unresolved.push(names[i]);continue}
-    circPacks.push({pack:names[i],spools:Object.keys(g2.spools).sort(),pairs:Object.keys(g2.pairs).sort()});
+    var g2=acc[names[i].key];
+    if(!g2||!Object.keys(g2.spools).length){unresolved.push(names[i].name);continue}
+    circPacks.push({pack:names[i].name,spools:Object.keys(g2.spools).sort(),pairs:Object.keys(g2.pairs).sort()});
   }
   circStats={bad:stats.bad||0,dup:stats.dup||0,unresolved:unresolved};
   if(!circPacks.length){
@@ -867,12 +868,14 @@ async function run(file){
   /* a single column of circuit numbers: keep the order of the sheet, drop repeats */
   var takeCircuits=function(rows){
     for(var j=0;j<rows.length;j++){
-      var v=circuitOf(rows[j][ccol]);
-      if(!v)continue;
-      if(!looksCircuit(v)){circBad++;continue}
-      var k=v.toLowerCase();
-      if(circSeen[k]){circDup++;continue}
-      circSeen[k]=1;circNames.push(v);
+      var raw=tv(rows[j][ccol]);
+      if(!raw)continue;
+      /* the set is named with the cell exactly as it is; the circuit part alone finds it in the dump */
+      var key=circuitOf(raw);
+      if(!key||!looksCircuit(key)){circBad++;continue}
+      if(circSeen[raw.toLowerCase()]){circDup++;continue}
+      circSeen[raw.toLowerCase()]=1;
+      circNames.push({name:raw,key:key.toLowerCase()});
     }
   };
   var decide=function(){
