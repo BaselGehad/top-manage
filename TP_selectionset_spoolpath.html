@@ -398,7 +398,7 @@ function addRow(cells,cols,rowNo){
   var n=rowNo||S.rows;
   var pack=String(cells[cols.tp]==null?"":cells[cols.tp]).replace(/\u00a0/g," ").trim();
   if(/^(0+(?:[.,]0+)?|#n\/a|n\/a|na|-+|—)$/i.test(pack))pack="";
-  var full=null,rawShown="",why=[];
+  var full=null,rawShown="",why=[],incomplete=false;
   if(cols.name>=0){
     rawShown=String(cells[cols.name]==null?"":cells[cols.name]).trim();
     if(!rawShown)why.push({t:"noname"});
@@ -420,10 +420,8 @@ function addRow(cells,cols,rowNo){
       if(!l)miss.push("line");
       if(!sp)miss.push("spool");
       if(miss.length)why.push({t:"miss",f:miss});
-      else{
-        var nv2=normSpool(a+"_"+l+"_"+sp);
-        if(nv2.out)full=nv2.out;else why.push({t:nv2.why});
-      }
+      /* area + line + spool carries no ISO sheet number, so the name cannot be exact: keep it whole for the line condition */
+      else full=a+"_"+l+"_"+sp;
     }
   }
   if(circuitMode){if(!pack||!full)return}
@@ -433,18 +431,22 @@ function addRow(cells,cols,rowNo){
     if(why.length){addProblem(n,why);return}
     if(!full)return;
   }
+  /* a name without the sheet number (..._0001SP009) cannot be written as an exact SpoolName condition */
+  if(full&&!/_\d+SP\d+$/i.test(full))incomplete=true;
   var p=full.split("_"),key=p[0]+"\u0001"+p[1];
   var g=S.packs.get(pack);
   if(!g){g=new Map();S.packs.set(pack,g);S.packsSeen++}
   var grp=g.get(key);
   if(!grp){grp={names:new Set()};g.set(key,grp)}
+  if(incomplete)grp.incomplete=true;
   if(grp.names.has(full)){S.skipped++;return}
   grp.names.add(full);S.used++;S.names++;
   var bl=S.byLine.get(key);
   if(!bl){bl=new Set();S.byLine.set(key,bl)}
-  bl.add(pack);
+  bl.add(canonPack(pack));
   var fixed=full!==rawShown;
-  if(!circuitMode){S.pv.push({n:n,raw:rawShown,out:full,fix:fixed});if(fixed)S.fixed++}
+  /* show what really goes into the XML: a name without the sheet number becomes the line condition */
+  if(!circuitMode){S.pv.push({n:n,raw:rawShown,out:incomplete?(p[0]+"_"+p[1]+"_"):full,fix:fixed});if(fixed)S.fixed++}
 }
 
 /* ---------- build ---------- */
@@ -464,22 +466,25 @@ function cond(prop,val,first){
 function buildAll(){
   var out=[];
   [...S.packs.keys()].sort().forEach(function(pack){
-    var g=S.packs.get(pack),keys=[...g.keys()].sort(),conds=[],split=[],spools=0;
+    var g=S.packs.get(pack),keys=[...g.keys()].sort(),conds=[],split=[],soft=[],spools=0;
     keys.forEach(function(k){
       var parts=k.split("\u0001"),a=parts[0],l=parts[1],grp=g.get(k);
       spools+=grp.names.size;
       var packsOf=S.byLine.get(k);
-      if(packsOf&&packsOf.size>1){
+      /* the Excel tab names its spools itself, so it writes them all; the circuit tab needs the whole-dump index */
+      var exact=circuitMode?(packsOf&&packsOf.size>1):!grp.incomplete;
+      if(exact){
         [...grp.names].sort().forEach(function(n){conds.push(["SpoolName",n])});
-        split.push(a+"_"+l);
+        if(circuitMode)split.push(a+"_"+l);
       }else{
         conds.push(["SpoolName",a+"_"+l+"_"]);
+        if(!circuitMode)soft.push(a+"_"+l);
       }
     });
     keys.forEach(function(k){var parts=k.split("\u0001");conds.push(["System Path",parts[1]+"\\APSUPP-"+parts[0]+"-"])});
     var ns=0,np=0;
     conds.forEach(function(c){if(c[0]==="SpoolName")ns++;else np++});
-    out.push({pack:pack,conds:conds,spools:spools,pairs:keys.length,split:split,nSpool:ns,nPath:np});
+    out.push({pack:pack,conds:conds,spools:spools,pairs:keys.length,split:split,soft:soft,nSpool:ns,nPath:np});
   });
   return out;
 }
@@ -529,7 +534,7 @@ function problemNotes(problems){
 
 
 /* ---------- circuit number mode: reads the Spool Dump from the device store ---------- */
-var circuitMode=false, spoolRef=null;
+var circuitMode=false, spoolRef=null, lineIdx=null;
 function K(s){return String(s==null?"":s).trim().toLowerCase().replace(/[\s._()\-\/]+/g,"")}
 var TP_KEYS=["testpackno","testpacknumber","testpack","circuitno","circuit","tpno","tp","packno","pack"];
 var ISO_KEYS=["isonumber","iso","isono","lineno","line","linenumber"];
@@ -538,6 +543,10 @@ function pickCol(low,keys){for(var i=0;i<keys.length;i++){var j=low.indexOf(keys
 /* SpoolName in Navisworks = ISO with underscores after the unit and before the sheet number, then the spool no */
 function spoolNameOf(iso,sp){var p=String(iso).split("-");return (p.length>=3?p[0]+"_"+p.slice(1,-1).join("-")+"_"+p[p.length-1]:String(iso))+String(sp)}
 function ptjNum(c){var m=/(\d{5})-[A-Za-z]$/.exec(String(c))||/PTJ-?0*(\d+)/i.exec(String(c));return m?String(parseInt(m[1],10)):null}
+/* the (area, line) pair a spool belongs to: the same key addRow uses to group a pack's spools */
+function lineKeyOf(iso,sp){var p=spoolNameOf(iso,sp).split("_");return p.length>=2?p[0]+"\u0001"+p[1]:null}
+/* one identity per test pack, so the full pack number and a bare number compare equal */
+function canonPack(v){var s=String(v==null?"":v).trim();if(!s)return "";var m=/(\d{5})-[A-Za-z]$/.exec(s)||/PTJ-?0*(\d+)/i.exec(s);return m?String(parseInt(m[1],10)):s.toLowerCase()}
 function hasCells(cells){for(var i=0;i<cells.length;i++){if(cells[i]!==undefined&&String(cells[i]).trim()!=="")return true}return false}
 
 async function findSpool(){
@@ -574,8 +583,18 @@ function tab(w){
   $("result").classList.add("hidden");
   $("preview").classList.add("hidden");
 }
-function buildPacks(names,hit){
+/* merge a whole-dump (line -> packs) index into the run, so a line another pack also uses counts as shared
+   even when only one pack's rows go through addRow */
+function seedLines(idx){
+  if(!idx)return;
+  idx.forEach(function(packs,k){
+    var bl=S.byLine.get(k);if(!bl){bl=new Set();S.byLine.set(k,bl)}
+    packs.forEach(function(p){bl.add(p)});
+  });
+}
+function buildPacks(names,hit,idx){
   reset(); circuitMode=true;
+  seedLines(idx||lineIdx);
   var cols={tp:0,area:1,line:2,spool:3};
   for(var i=0;i<names.length;i++){
     var rows=hit.get(names[i]);
@@ -598,7 +617,7 @@ function showPicker(names,hit){
   $("aPick").classList.remove("hidden");
   $("pkGo").addEventListener("click",function(){
     var ch=[].slice.call($("aPick").querySelectorAll("input:checked")).map(function(x){return names[+x.value]});
-    if(ch.length)buildPacks(ch,hit);
+    if(ch.length)buildPacks(ch,hit,lineIdx);
   });
 }
 async function searchA(){
@@ -609,14 +628,19 @@ async function searchA(){
   $("aSrc").textContent=tt("جارٍ القراءة…","Reading…");
   try{
     var f=await TM.store.get(spoolRef.name);
-    var hit=new Map(),n=0;
+    var hit=new Map(),idx=new Map(),n=0;
     await tmReadRows(f,spoolRef.name,function(cells){
       var tp=String(cells[spoolRef.tp]==null?"":cells[spoolRef.tp]).replace(/\u00a0/g," ").trim();
       if(!tp)return false;
-      var ok=tp.toLowerCase()===ql||(qn!==null&&ptjNum(tp)===qn)||tp.toLowerCase().indexOf(ql)>=0;
-      if(!ok)return false;
       var iso=String(cells[spoolRef.iso]==null?"":cells[spoolRef.iso]).trim();
       var sp=String(cells[spoolRef.spool]==null?"":cells[spoolRef.spool]).trim();
+      /* every row of the dump feeds the line index, not just the searched circuit's rows */
+      if(iso&&sp){
+        var lk=lineKeyOf(iso,sp);
+        if(lk){var ls=idx.get(lk);if(!ls){ls=new Set();idx.set(lk,ls)}ls.add(canonPack(tp))}
+      }
+      var ok=tp.toLowerCase()===ql||(qn!==null&&ptjNum(tp)===qn)||tp.toLowerCase().indexOf(ql)>=0;
+      if(!ok)return false;
       var a=hit.get(tp);if(!a){a=[];hit.set(tp,a)}
       a.push([iso,sp]);n++;
       if(n%5000===0)$("aSrc").textContent=n.toLocaleString()+" …";
@@ -624,8 +648,9 @@ async function searchA(){
     });
     $("aSrc").textContent=spoolRef.name;
     if(!hit.size){showError(tt("لا توجد دائرة بهذا الرقم","No circuit with this number"));return}
+    lineIdx=idx;
     var names=[...hit.keys()].sort();
-    if(names.length===1)buildPacks(names,hit);else showPicker(names,hit);
+    if(names.length===1)buildPacks(names,hit,idx);else showPicker(names,hit);
   }catch(e){showError(e&&e.message?e.message:tt("تعذّر قراءة الملف","Could not read the file"));$("aSrc").textContent=prev}
   finally{$("tpGo").disabled=false}
 }
@@ -670,6 +695,9 @@ function render(){
   var splitLines=[];
   list.forEach(function(p){p.split.forEach(function(s){if(splitLines.indexOf(s)<0)splitLines.push(s)})});
   if(splitLines.length)notes.push('<li>'+tt("خطوط ظاهرة في أكتر من تست باك، فاتكتبت بأسماء الاسبولات نفسها بدل البادئة:","lines that appear under more than one test pack, written as exact spool names instead of the prefix:")+' <span class="en">'+esc(splitLines.slice(0,6).join(", "))+(splitLines.length>6?" ...": "")+'</span></li>');
+  var softLines=[];
+  list.forEach(function(p){p.soft.forEach(function(x){if(softLines.indexOf(x)<0)softLines.push(x)})});
+  if(softLines.length)notes.push('<li>'+tt("أسماء في الشيت ناقصة رقم الشيت (ISO)، فالخطوط دي اتكتبت للخط كله بدل اسم الاسبول:","some names in the sheet are missing their ISO sheet number, so those lines are written as a line condition instead of one spool name:")+' <span class="en">'+esc(softLines.slice(0,6).join(", "))+(softLines.length>6?" ...": "")+'</span> '+tt("لو الخط مشترك مع باك تاني، ممكن الـ XML يجيب اسبولات زيادة.","If such a line also belongs to another pack, the XML may select extra spools.")+'</li>');
   $("notes-card").innerHTML=notes.length?('<ul class="notes">'+notes.join("")+'</ul>'):"";
   $("notes-card").classList.toggle("hidden",!notes.length);
   $("result").classList.remove("hidden");
@@ -682,7 +710,7 @@ async function run(file){
   if(busy)return;
   busy=true;
   $("src").textContent=tt("جارٍ القراءة…","Reading…");
-  reset();
+  reset(); circuitMode=false;
   $("preview").classList.add("hidden");
   var buf=[],cols=null;
   var flushBuf=function(){var first=S.rows-buf.length+1;for(var j=0;j<buf.length;j++){if(!(cols.hdr&&j===0))addRow(buf[j],cols,first+j)}buf=[]};
