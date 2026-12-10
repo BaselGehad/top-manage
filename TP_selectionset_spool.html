@@ -16,6 +16,17 @@
 label.pk{display:flex;align-items:center;gap:8px;margin-top:8px;direction:ltr;justify-content:flex-end}
 .reshead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:2px 0 12px}
 .reshead button.dl{margin-top:0}
+/* Excel tab: chosen file, corrected-rows badge, before/after names */
+.uphead{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;margin:0 0 10px}
+.upname{display:flex;align-items:center;gap:8px;min-width:0}
+.upname .ok{font-weight:700}
+.fixbadge{background:var(--over);color:var(--ok);border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:.78rem;font-weight:600;white-space:nowrap}
+table.pv{margin-top:10px}
+table.pv th{font-size:.82rem}
+table.pv td{font-family:Consolas,"SF Mono",monospace;font-size:.8rem;direction:ltr;text-align:left;word-break:break-all;line-height:1.6}
+table.pv tr.fix td+td{color:var(--ok)}
+table.pv tr.same td{color:var(--muted);opacity:.7}
+.pvlegend{font-size:.78rem;color:var(--muted);margin-top:10px;text-align:start}
 </style>
 </head>
 <body>
@@ -43,6 +54,10 @@ label.pk{display:flex;align-items:center;gap:8px;margin-top:8px;direction:ltr;ju
   </div>
 
   <div class="card hidden" id="panB">
+    <div class="uphead hidden" id="xlHead">
+      <span class="upname"><span class="fname" id="xlName"></span><span class="ok">✓</span></span>
+      <span class="fixbadge hidden" id="xlBadge"></span>
+    </div>
     <div class="tm-drop" id="xlZone">
       <svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg>
       <b data-en="Drag an Excel file here">اسحب ملف Excel هنا</b>
@@ -50,6 +65,8 @@ label.pk{display:flex;align-items:center;gap:8px;margin-top:8px;direction:ltr;ju
     </div>
     <input type="file" id="xlIn" accept=".xlsx" class="hidden">
   </div>
+
+  <div class="card hidden" id="preview"></div>
 
   <div id="result" class="hidden">
     <div class="card" id="summary"></div>
@@ -498,13 +515,18 @@ function showResult(groups, notes) {
   $("notes-card").innerHTML = notes.length ? `<ul class="notes">${notes.join("")}</ul>` : "";
   $("notes-card").classList.toggle("hidden", !notes.length);
 }
-function showError(msg) { currentBlob = null; $("result").classList.remove("hidden"); $("summary").innerHTML = `<h2 class="msg-err">${esc(msg)}</h2>`; $("notes-card").classList.add("hidden"); }
+function showError(msg, notes) {
+  currentBlob = null; $("result").classList.remove("hidden"); $("summary").innerHTML = `<h2 class="msg-err">${esc(msg)}</h2>`;
+  $("notes-card").innerHTML = notes && notes.length ? `<ul class="notes">${notes.join("")}</ul>` : "";
+  $("notes-card").classList.toggle("hidden", !(notes && notes.length));
+}
 
 /* tabs */
 function tab(which) {
   $("tabA").classList.toggle("on", which === "A"); $("tabB").classList.toggle("on", which === "B");
   $("panA").classList.toggle("hidden", which !== "A"); $("panB").classList.toggle("hidden", which !== "B");
   $("result").classList.add("hidden");
+  $("preview").classList.add("hidden");
 }
 $("tabA").addEventListener("click", () => tab("A")); $("tabB").addEventListener("click", () => tab("B"));
 if(location.hash==="#tabB")tab("B");else if(location.hash==="#tabA")tab("A");
@@ -587,7 +609,8 @@ function finishA(names) {
   showResult(g, notes);
 }
 
-/* option B: uploaded two-column sheet (Testpack No + Spool No); the pairs go straight into the XML, no Spool Dump lookup */
+/* option B: uploaded two-column sheet (Testpack No + Spool No); the pairs go straight into the XML after the spool
+   name is normalised to the Navisworks form; a bare SPnnn is completed from the Spool Dump (same test pack only) */
 /* a spool name ends with SPnnn; its test pack is the same string without that suffix */
 function splitPair(a, b) {
   const isSp = s => /SP\d+$/i.test(s);
@@ -614,26 +637,152 @@ function analyzeSheetB(rows) {
     first = false;
     const c = String(r.cells[ti] ?? "").trim(), v = String(r.cells[si] ?? "").trim();
     if (!c && !v) continue;
-    if (!c || !v) { bad.push(r.n); continue; }
-    pairs.push([c, v]);
+    if (!c || !v) { bad.push({ n: r.n, why: TM.tt("صف ناقص (مفيش تست باك أو اسبول)","incomplete row (no test pack or spool)") }); continue; }
+    pairs.push([c, v, r.n]);
   }
   return { pairs, bad, hdr };
 }
+/* ---------- SpoolName normalisation (Excel tab) ----------
+   Navisworks SpoolName = the ISO with "_" after the sub area and before the sheet number, then the spool:
+   1B03A02-HCB-1B03034006-0001 + SP005 -> 1B03A02_HCB-1B03034006_0001SP005 */
+const SP_TAIL = /SP\s*(\d+)$/i;
+/* "1B03A02-HCB-1B03034006-0001 SP005" -> {iso:"1B03A02-HCB-1B03034006-0001", digits:"005"}; a bare "SP005" gives iso "" */
+function splitSpoolValue(raw) {
+  const s = String(raw ?? "").trim().replace(/\s+/g, " ");
+  const m = SP_TAIL.exec(s);
+  if (!m) return null;
+  return { iso: s.slice(0, m.index).replace(/[-_\s]+$/, ""), digits: m[1] };
+}
+/* rebuild the target shape; null when the ISO has fewer than three parts */
+function spoolNameFrom(isoRaw, spToken) {
+  const parts = String(isoRaw ?? "").split(/[-_\s]+/).filter(Boolean);
+  if (parts.length < 3) return null;
+  return parts[0] + "_" + parts.slice(1, -1).join("-") + "_" + parts[parts.length - 1] + spToken;
+}
+const spTokenOf = s => { const t = String(s ?? "").trim().toUpperCase().replace(/\s+/g, ""); return /^SP\d+$/.test(t) ? t : (/^\d+$/.test(t) ? "SP" + t : null); };
+const spDigitsOf = s => { const m = /^(?:SP)?0*(\d+)$/.exec(String(s ?? "").trim().toUpperCase().replace(/\s+/g, "")); return m ? String(parseInt(m[1], 10)) : null; };
+/* the stored sheet that answers a bare spool: findSpool() first, then any sheet that has the three columns
+   (a trimmed dump may not carry the Spool Length / Barcode Number columns findSpool looks for) */
+async function spoolRefFor() {
+  const r = await findSpool();
+  if (r.ok) return { ok: true, seen: true, any: true };
+  let list = []; try { list = await TM.store.list(); } catch (e) {}
+  const cands = [];
+  for (const m of list) {
+    if (!/\.(xlsb|xlsx|csv)$/i.test(m.name)) continue;
+    try {
+      const f = await TM.store.get(m.name); if (!f) continue;
+      const T = await scanTable(f, m.name, { peek: true });
+      const low = T.header.map(k);
+      const tp = low.findIndex(x => TP_KEYS.includes(x)), iso = low.findIndex(x => ISO_COL_KEYS.includes(x)), spool = low.findIndex(x => SPOOL_KEYS.includes(x));
+      if (tp >= 0 && iso >= 0 && spool >= 0) cands.push({ name: m.name, tp, iso, spool });
+    } catch (e) {}
+  }
+  if (!cands.length) return { ok: false, seen: r.seenSpool, any: r.any };
+  cands.sort((a, b) => (/spool/i.test(b.name) ? 1 : 0) - (/spool/i.test(a.name) ? 1 : 0));
+  spoolRef = cands[0];
+  return { ok: true, seen: true, any: true };
+}
+/* one pass over the Spool Dump, keeping only the wanted test packs; key = pack|spool digits -> Set of "iso|spool"
+   (one pack can hold several ISOs that both have a SP016, so the caller has to see every candidate) */
+async function spoolDumpIndex(want) {
+  const packs = new Set(want.map(w => k(w.pack)));
+  const r = await spoolRefFor();
+  if (!r.ok) return { ok: false, why: r.seen ? "cols" : "missing", map: new Map() };
+  const f = await TM.store.get(spoolRef.name);
+  if (!f) return { ok: false, why: "missing", map: new Map() };
+  const map = new Map();
+  await scanTable(f, spoolRef.name, { onHeader: () => cells => {
+    const tp = k(cells[spoolRef.tp]); if (!packs.has(tp)) return false;
+    const d = spDigitsOf(cells[spoolRef.spool]); if (d === null) return false;
+    const iso = String(cells[spoolRef.iso] ?? "").trim(); if (!iso) return false;
+    const key = tp + "|" + d;
+    let set = map.get(key); if (!set) { set = new Set(); map.set(key, set); }
+    set.add(iso + "|" + String(cells[spoolRef.spool] ?? "").trim());
+    return false;
+  } });
+  return { ok: true, map, name: spoolRef.name };
+}
+function setUploadHead(name, fixes) {
+  $("xlHead").classList.remove("hidden");
+  $("xlName").textContent = name;
+  const b = $("xlBadge");
+  if (fixes > 0) {
+    b.textContent = fixes === 1 ? TM.tt("صف واحد اتصلح","1 row corrected") : (fixes === 2 ? TM.tt("صفين اتصلحوا","2 rows corrected") : TM.tt(fixes + " صفوف اتصلحت", fixes + " rows corrected"));
+    b.classList.remove("hidden");
+  } else b.classList.add("hidden");
+}
+function showPreview(rows, problems) {
+  const box = $("preview");
+  if (!rows.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  let html = `<h2>${TM.tt("الأسماء قبل وبعد","Names before and after")}</h2>
+    <table class="pv"><thead><tr><th>${TM.tt("اللي في الشيت","In the sheet")}</th><th>${TM.tt("اللي داخل الـ XML","Into the XML")}</th></tr></thead><tbody>`;
+  for (const r of rows) html += `<tr class="${r.fix ? "fix" : "same"}"><td>${esc(r.raw)}</td><td>${esc(r.out)}</td></tr>`;
+  html += `</tbody></table><div class="pvlegend">${TM.tt("الأخضر = اتصلح، الباهت = عدّى زي ما هو","Green = corrected, dim = unchanged")}`;
+  if (problems && problems.length) html += ` <span class="msg-err">· ${problems.length} ${TM.tt("صف مش داخل الـ XML (شوف تحت)","rows left out of the XML (see below)")}</span>`;
+  html += `</div>`;
+  box.innerHTML = html;
+  box.classList.remove("hidden");
+}
+const pcode = s => `<bdi class="en">${esc(s)}</bdi>`;   /* keeps codes in their own direction inside an Arabic line */
+function problemNotes(problems) {
+  if (!problems.length) return [];
+  const max = 25, out = [];
+  for (const p of problems.slice(0, max)) out.push(`<li class="msg-err">${TM.tt("صف","Row")} <span class="en">${p.n}</span>: ${p.why}</li>`);
+  if (problems.length > max) out.push(`<li class="msg-warn">${TM.tt("و" + (problems.length - max) + " صف كمان",(problems.length - max) + " more rows")}</li>`);
+  return out;
+}
+
 $("xlIn").addEventListener("change", async () => {
   const f = $("xlIn").files[0]; if (!f) return;
   $("xlIn").value = "";
   try {
     if (!/\.xlsx$/i.test(f.name)) throw new Error(TM.tt("الملف يجب أن يكون .xlsx","File must be .xlsx"));
     const a = analyzeSheetB(await readFirstSheet(await f.arrayBuffer()));
-    if (!a.pairs.length) throw new Error(TM.tt("لا توجد صفوف صالحة","No valid rows"));
-    const groups = new Map(); // test pack -> {spools:Set}
-    for (const [c0, v0] of a.pairs) {
-      const [pack, spool] = splitPair(c0, v0);
-      let g = groups.get(pack); if (!g) { g = { spools: new Set() }; groups.set(pack, g); }
-      g.spools.add(spool);
+    if (!a.pairs.length && !a.bad.length) throw new Error(TM.tt("لا توجد صفوف صالحة","No valid rows"));
+    const items = a.pairs.map(([c0, v0, n]) => { const [pack, spool] = splitPair(c0, v0); return { n, pack, spool }; });
+    const rows = [], problems = [...a.bad], bare = [];
+    for (const it of items) {
+      if (!it.pack) { problems.push({ n: it.n, why: TM.tt("مفيش تست باك","no test pack") }); continue; }
+      const sv = splitSpoolValue(it.spool);
+      if (!sv) { problems.push({ n: it.n, why: TM.tt("مفيش رقم اسبول (SP + أرقام)","no spool number (SP + digits)") }); continue; }
+      if (!sv.iso) { bare.push({ it, sv }); continue; }
+      const out = spoolNameFrom(sv.iso, "SP" + sv.digits);
+      if (!out) { problems.push({ n: it.n, why: TM.tt("الاسم مش كامل (محتاج ISO بثلاث أجزاء)","name incomplete (needs an ISO of 3 parts)") }); continue; }
+      const extra = sv.iso.split(/[-_\s]+/).filter(Boolean).length > 4;
+      rows.push({ n: it.n, raw: it.spool, out, pack: it.pack, fix: out !== String(it.spool).trim(), extra });
     }
-    const notes = [];
-    if (a.bad.length) notes.push(`<li class="msg-err">${a.bad.length} ${TM.tt("صف ناقص تم تجاهله","incomplete rows ignored")}: <span class="en">${rowsText(a.bad)}</span></li>`);
+    if (bare.length) {
+      const idx = await spoolDumpIndex(bare.map(b => ({ pack: b.it.pack, digits: b.sv.digits })));
+      for (const b of bare) {
+        if (!idx.ok) {
+          problems.push({ n: b.it.n, why: idx.why === "cols" ? TM.tt("الـ Spool Dump ناقصه أعمدة Testpack No / ISO Number / Spool No","Spool Dump is missing Testpack No / ISO Number / Spool No") : TM.tt("الـ Spool Dump مش مرفوع","Spool Dump not uploaded") });
+          continue;
+        }
+        const hit = idx.map.get(k(b.it.pack) + "|" + String(parseInt(b.sv.digits, 10)));
+        if (!hit || !hit.size) { problems.push({ n: b.it.n, why: `${pcode(b.it.spool)} ${TM.tt("مش موجود في الـ Spool Dump تحت التست باك","not in the Spool Dump under test pack")} ${pcode(b.it.pack)}` }); continue; }
+        if (hit.size > 1) {
+          const cands = [...hit].map(x => x.split("|")[0]).sort();
+          const more = cands.length <= 3 ? ": " + pcode(cands.join(" / ")) : " (" + cands.length + ")";
+          problems.push({ n: b.it.n, why: `${pcode(b.it.spool)} ${TM.tt("ليه أكتر من ISO في نفس التست باك","has more than one ISO in the same test pack")}${more} ${TM.tt("− اكتب الاسم كامل","- write the full name")}` });
+          continue;
+        }
+        const [hitIso, hitSp] = [...hit][0].split("|");
+        const out = spoolNameFrom(hitIso, spTokenOf(hitSp) || ("SP" + b.sv.digits));
+        if (!out) { problems.push({ n: b.it.n, why: TM.tt("الـ ISO في الـ Spool Dump ناقص أجزاء","the ISO in the Spool Dump is missing parts") }); continue; }
+        rows.push({ n: b.it.n, raw: b.it.spool, out, pack: b.it.pack, fix: out !== String(b.it.spool).trim() });
+      }
+    }
+    rows.sort((x, y) => x.n - y.n);
+    problems.sort((x, y) => x.n - y.n);
+    const groups = new Map(); // test pack -> {spools:Set}
+    for (const r of rows) { let g = groups.get(r.pack); if (!g) { g = { spools: new Set() }; groups.set(r.pack, g); } g.spools.add(r.out); }
+    setUploadHead(f.name, rows.filter(r => r.fix).length);
+    showPreview(rows, problems);
+    if (!rows.length) { showError(TM.tt("لا توجد صفوف صالحة","No valid rows"), problemNotes(problems)); return; }
+    const notes = problemNotes(problems);
+    const extraRows = rows.filter(r => r.extra).map(r => r.n);
+    if (extraRows.length) notes.push(`<li class="msg-warn">${TM.tt("ISO فيه جزء زيادة (زي CCL): راجع الاسم","ISO has an extra part (e.g. CCL): check the name")} <span class="en">${rowsText(extraRows)}</span></li>`);
     if (a.hdr < 0) notes.push(`<li class="msg-warn">${TM.tt("لا يوجد عنوان: العمود الأول","No header: first column is")} <span class="en">Testpack No</span> ${TM.tt("والثاني","and the second is")} <span class="en">Spool No</span></li>`);
     showResult(groups, notes);
   } catch (e) { showError(e.message); }
@@ -642,7 +791,7 @@ TM.dropInput($("xlZone"), $("xlIn"));
 $("tpGo").addEventListener("click", searchA);
 $("tpNum").addEventListener("keydown", e => { if (e.key === "Enter") searchA(); });
 TM.store.onchange(refreshA); refreshA();
-window.__tpTool = { buildSpoolXml, getBlob: () => currentBlob, getName: () => currentName };
+window.__tpTool = { buildSpoolXml, getBlob: () => currentBlob, getName: () => currentName, splitSpoolValue, spoolNameFrom, spoolDumpIndex };
 </script>
 </body>
 </html>
