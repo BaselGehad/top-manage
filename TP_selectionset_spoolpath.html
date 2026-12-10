@@ -59,10 +59,17 @@ label.pk{display:flex;align-items:center;gap:8px;margin-top:8px;direction:ltr;ju
     <div class="tm-drop" id="zone">
       <svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg>
       <b data-ar="اسحب ملف Excel هنا" data-en="Drag an Excel file here">اسحب ملف Excel هنا</b>
-      <small data-ar="عمودان: Spool Name و Test Pack No — أو Area و Line No و Spool No مع Test Pack No" data-en="Two columns: Spool Name and Test Pack No — or Area, Line No and Spool No with Test Pack No">عمودان: Spool Name و Test Pack No — أو Area و Line No و Spool No مع Test Pack No</small>
+      <small data-ar="عمودان: Spool Name و Test Pack No — أو Area و Line No و Spool No مع Test Pack No — أو عمود واحد فيه أرقام الدواير" data-en="Two columns: Spool Name and Test Pack No — or Area, Line No and Spool No with Test Pack No — or a single column of circuit numbers">عمودان: Spool Name و Test Pack No — أو Area و Line No و Spool No مع Test Pack No — أو عمود واحد فيه أرقام الدواير</small>
     </div>
     <input type="file" id="xlIn" accept=".xlsx,.xlsb,.csv" class="hidden">
     <p class="note" id="src"></p>
+    <div id="bMissing" class="hidden">
+      <p id="bMissingText" style="line-height:1.9;margin:10px 0 12px"></p>
+      <a class="tm-btn" href="index.html#data" style="display:inline-flex" data-ar="رفع الملفات من الصفحة الرئيسية ←" data-en="Upload files on the home page →">رفع الملفات من الصفحة الرئيسية ←</a>
+    </div>
+    <label for="vfName" style="margin-top:16px" data-ar="اسم الفولدر في Navisworks" data-en="Navisworks view folder name">اسم الفولدر في Navisworks</label>
+    <input type="text" id="vfName" dir="ltr" autocomplete="off" spellcheck="false" placeholder="test packs from instinct">
+    <p class="note" data-ar="الاسم ده بيتحط في الفولدر جوه Navisworks لما الملف يكون عمود واحد فيه أرقام دواير." data-en="This name is used for the Navisworks view folder when the file is a single column of circuit numbers.">الاسم ده بيتحط في الفولدر جوه Navisworks لما الملف يكون عمود واحد فيه أرقام دواير.</p>
   </div>
 
   <div class="card hidden" id="preview"></div>
@@ -341,6 +348,7 @@ function decideCols(buf){
 var S=null;
 function reset(){
   S={packs:new Map(),byLine:new Map(),rows:0,used:0,skipped:0,names:0,packsSeen:0,kind:"",problems:[],pv:[],fixed:0};
+  xmlMode="table";circPacks=null;circStats=null;lastXml=null;
 }
 
 /* ---------- SpoolName normalisation (same rule as the By Spool Name page) ----------
@@ -535,10 +543,40 @@ function problemNotes(problems){
 
 /* ---------- circuit number mode: reads the Spool Dump from the device store ---------- */
 var circuitMode=false, spoolRef=null, lineIdx=null;
+/* the Excel tab writes two ways: the two-column sheet ("table"), or a list of circuit numbers ("circuit") */
+var xmlMode="table", circPacks=null, circStats=null, lastXml=null;
+var VF_KEY="tm-ss-vfolder", VF_DEFAULT="test packs from instinct";
+function tv(v){return String(v==null?"":v).replace(/\u00a0/g," ").trim()}
+var RE_CIRCUIT_NUM=/^\d{1,6}$/;
+/* the circuit itself: a cell may carry a length after "---" (e.g. 14-1B03-…-PTJ-02132-A---204.844) */
+function circuitOf(v){var s=tv(v);var i=s.indexOf("---");if(i>0)s=s.slice(0,i).trim();return s}
+function looksCircuit(v){if(!v)return false;if(RE_CIRCUIT_NUM.test(v))return true;return /PT[A-Z]/i.test(v)}
+/* the column holding the circuit numbers, or -1 when the sheet is not a circuit list */
+function circuitColOf(rows){
+  var W=0,i,c;
+  for(i=0;i<rows.length;i++)W=Math.max(W,rows[i].length);
+  var best=-1,amb=false;
+  for(c=0;c<W;c++){
+    var ok=0,t=0,badFirst=null;
+    for(i=0;i<rows.length;i++){
+      var v=tv(rows[i][c]);if(!v)continue;
+      t++;
+      if(looksCircuit(circuitOf(v)))ok++;else if(badFirst===null)badFirst=i;
+    }
+    if(!t)continue;
+    var frac=ok/t;
+    if(ok===t-1&&badFirst===0)frac=1; /* a header row above the list */
+    if(frac>=0.9){if(best>=0)amb=true;else best=c}
+  }
+  if(best<0||amb)return -1;
+  return best;
+}
 function K(s){return String(s==null?"":s).trim().toLowerCase().replace(/[\s._()\-\/]+/g,"")}
 var TP_KEYS=["testpackno","testpacknumber","testpack","circuitno","circuit","tpno","tp","packno","pack"];
 var ISO_KEYS=["isonumber","iso","isono","lineno","line","linenumber"];
 var SPOOL_KEYS=["spoolno","spoolnumber","spoolnum","spool","spoolname"];
+var AREA_KEYS=["pdsarea","area","subarea","spoolarea"];
+var LINE_KEYS=["lineno","linenumber","line","pipelineline"];
 function pickCol(low,keys){for(var i=0;i<keys.length;i++){var j=low.indexOf(keys[i]);if(j>=0)return j}return -1}
 /* SpoolName in Navisworks = ISO with underscores after the unit and before the sheet number, then the spool no */
 function spoolNameOf(iso,sp){var p=String(iso).split("-");return (p.length>=3?p[0]+"_"+p.slice(1,-1).join("-")+"_"+p[p.length-1]:String(iso))+String(sp)}
@@ -563,7 +601,11 @@ async function findSpool(){
       if(!hdr)continue;
       var low=hdr.map(K), tp=pickCol(low,TP_KEYS), iso=pickCol(low,ISO_KEYS), sp=pickCol(low,SPOOL_KEYS);
       if(tp>=0)seen=true;
-      if(tp>=0&&iso>=0&&sp>=0&&iso!==sp){spoolRef={name:m.name,tp:tp,iso:iso,spool:sp};return {ok:true}}
+      if(tp>=0&&iso>=0&&sp>=0&&iso!==sp){
+        var ar=pickCol(low,AREA_KEYS), ln=pickCol(low,LINE_KEYS);
+        if(ln===iso)ln=-1;
+        spoolRef={name:m.name,tp:tp,iso:iso,spool:sp,area:ar,line:ln};return {ok:true}
+      }
     }catch(e){}
   }
   return {ok:false,seen:seen,any:list.length>0};
@@ -607,6 +649,97 @@ function buildPacks(names,hit,idx){
     }
   }
   render();
+}
+/* ---------- circuit list: a single column of circuit numbers in the Excel tab ----------
+   Each circuit is looked up in the Spool Dump saved in Data Files, and the XML is written here.
+   The shape is the one Bassel approved: one selection set per circuit, all its SpoolName conditions
+   first, then one System Path condition per (PDS Area, Line No) pair. */
+function vfValue(){var v="";try{v=tv($("vfName").value)}catch(e){}return v||VF_DEFAULT}
+function showCircuitsNoDump(r){
+  blob=null;
+  $("result").classList.add("hidden");
+  $("preview").classList.add("hidden");
+  $("bMissing").classList.remove("hidden");
+  $("bMissingText").innerHTML=r.seen
+    ? tt('الملف اللي في <b>ملفات البيانات</b> مش فيه الأعمدة <span class="en">Testpack No</span> و <span class="en">ISO Number</span> و <span class="en">Spool No</span>، فمش ممكن أعمل الـ XML من أرقام الدواير.','The file in <b>Data Files</b> is missing a <span class="en">Testpack No</span>, <span class="en">ISO Number</span> or <span class="en">Spool No</span> column, so the XML cannot be built from circuit numbers.')
+    : tt('<b><span class="en">Spool Dump</span></b> مش مرفوع في <b>ملفات البيانات</b>. ارفعه الأول، وبعدين ارفع شيت أرقام الدواير تاني.','<b><span class="en">Spool Dump</span></b> is not uploaded in <b>Data Files</b>. Upload it first, then upload the circuit list again.');
+}
+async function runCircuits(names,stats){
+  stats=stats||{};
+  var r=await findSpool();
+  if(!r.ok){showCircuitsNoDump(r);return}
+  var f=await TM.store.get(spoolRef.name);
+  var want={},acc={},i;
+  for(i=0;i<names.length;i++)want[names[i].toLowerCase()]=1;
+  var aCol=spoolRef.area, lCol=spoolRef.line;
+  var srcPrev=$("src").textContent;
+  $("src").textContent=tt("جارٍ البحث في Spool Dump…","Reading the Spool Dump…");
+  await tmReadRows(f,spoolRef.name,function(cells){
+    var tp=tv(cells[spoolRef.tp]);
+    if(!tp)return false;
+    var k=tp.toLowerCase();
+    if(!want[k])return false;
+    var iso=tv(cells[spoolRef.iso]),sp=tv(cells[spoolRef.spool]);
+    if(!iso||!sp)return false;
+    var g=acc[k];if(!g){g={spools:{},pairs:{}};acc[k]=g}
+    var full=spoolNameOf(iso,sp);
+    g.spools[full]=1;
+    var a=aCol>=0?tv(cells[aCol]):"", l=lCol>=0?tv(cells[lCol]):"";
+    if(!a||!l){var p=full.split("_");if(p.length>=2){if(!a)a=p[0];if(!l)l=p[1]}}
+    if(a&&l)g.pairs[l+"\\APSUPP-"+a+"-"]=1;
+    return false;
+  });
+  circPacks=[];var unresolved=[];
+  for(i=0;i<names.length;i++){
+    var g2=acc[names[i].toLowerCase()];
+    if(!g2||!Object.keys(g2.spools).length){unresolved.push(names[i]);continue}
+    circPacks.push({pack:names[i],spools:Object.keys(g2.spools).sort(),pairs:Object.keys(g2.pairs).sort()});
+  }
+  circStats={bad:stats.bad||0,dup:stats.dup||0,unresolved:unresolved};
+  if(!circPacks.length){
+    xmlMode="table";
+    showError(tt("مفيش ولا دائرة من الملف موجودة في Spool Dump","None of the file's circuits are in the Spool Dump"),
+      [ '<li class="msg-err">'+esc(unresolved.slice(0,8).join(", "))+(unresolved.length>8?" ...":"")+'</li>' ]);
+    return;
+  }
+  $("src").textContent=srcPrev;
+  xmlMode="circuit";
+  render();
+}
+function buildCircuitAll(){
+  var out=[];
+  (circPacks||[]).forEach(function(p){
+    var conds=[];
+    p.spools.forEach(function(s){conds.push(["SpoolName",s])});
+    p.pairs.forEach(function(s){conds.push(["System Path",s])});
+    out.push({pack:p.pack,conds:conds,spools:p.spools.length,pairs:p.pairs.length,split:[],soft:[],nSpool:p.spools.length,nPath:p.pairs.length});
+  });
+  return out;
+}
+/* the condition block Bassel's approved file uses */
+function condFlat(prop,val,first){
+  return '            <condition test="contains" flags="'+(first?"10":"74")+'">\n'+
+    '              <category><name internal="SP3D">SmartPlant 3D</name></category>\n'+
+    '              <property><name internal="Test">'+prop+'</name></property>\n'+
+    '              <value><data type="wstring">'+esc(val)+'</data></value>\n'+
+    '            </condition>\n';
+}
+function xmlForCircuitList(list){
+  var o='<?xml version="1.0" encoding="UTF-8"?>\n'+
+    '<exchange xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://download.autodesk.com/us/navisworks/schemas/nw-exchange-12.0.xsd" units="m">\n'+
+    '  <selectionsets>\n'+
+    '    <viewfolder name="'+esc(vfValue())+'">\n';
+  list.forEach(function(p){
+    o+='      <selectionset name="'+esc(p.pack)+'">\n        <findspec mode="all" disjoint="0">\n          <conditions>\n';
+    p.conds.forEach(function(c,i){o+=condFlat(c[0],c[1],i===0)});
+    o+='          </conditions>\n          <locator>/</locator>\n        </findspec>\n      </selectionset>\n';
+  });
+  o+='    </viewfolder>\n  </selectionsets>\n</exchange>';
+  return o;
+}
+function fileNameForCircuit(list){
+  if(list.length===1){var n=ptjNum(list[0].pack);return "TP_"+(n||"circuit")+"_spools_supports.xml"}
+  return "TP_"+list.length+"_circuits.xml";
 }
 function showPicker(names,hit){
   var pre=names.filter(function(n){return /1B03/i.test(n)});
@@ -670,27 +803,42 @@ function showError(msg,notes){
   else $("notes-card").classList.add("hidden");
 }
 function render(){
-  if(!S||!S.packs.size)return;
-  var list=buildAll();
-  var xml=xmlFor(list);
+  var circuit=xmlMode==="circuit";
+  if(circuit){if(!circPacks||!circPacks.length)return}
+  else if(!S||!S.packs.size)return;
+  var list=circuit?buildCircuitAll():buildAll();
+  var xml=circuit?xmlForCircuitList(list):xmlFor(list);
   var chk=new DOMParser().parseFromString(xml,"application/xml");
   if(chk.getElementsByTagName("parsererror").length)throw new Error(tt("ملف XML الناتج غير صالح","The generated XML is not valid"));
-  name=fileNameFor(list.map(function(p){return p.pack}));
+  name=circuit?fileNameForCircuit(list):fileNameFor(list.map(function(p){return p.pack}));
   blob=new Blob(["\uFEFF"+xml],{type:"application/xml"});
+  lastXml=xml;
   var totSp=0,totNs=0,totNp=0;
   list.forEach(function(p){totSp+=p.spools;totNs+=p.nSpool;totNp+=p.nPath});
-  var h='<h2 class="msg-ok">'+(list.length===1?tt("مجموعة تحديد واحدة","1 selection set"):list.length+" "+tt("مجموعات تحديد","selection sets"))+'</h2>'+
-    '<div class="reshead"><span class="upname"><span class="fname">'+esc(name)+'</span>'+(S.fixed>0?'<span class="fixbadge" id="xlBadge">'+fixText(S.fixed)+'</span>':'')+'</span><button class="dl" id="dlbtn">'+tt("تحميل","Download")+' <span class="en">XML</span></button></div>'+
-    '<table><thead><tr><th>'+tt("حزمة الاختبار","Test pack")+'</th><th class="num">'+tt("اسبولات","Spools")+'</th><th class="num"><span class="en">Spool Name</span></th><th class="num"><span class="en">System Path</span></th><th class="num">'+tt("إجمالي","Total")+'</th></tr></thead><tbody>';
+  var h='<h2 class="msg-ok">'+(list.length===1?tt("مجموعة تحديد واحدة","1 selection set"):list.length+" "+tt("مجموعات تحديد","selection sets"))+'</h2>';
+  if(circuit)h+='<div class="note">'+tt("الإجمالي: ","Totals: ")+list.length+" "+tt("مجموعة","sets")+" · "+totSp+" "+tt("اسبول","spools")+" · "+totNp+' <span class="en">System Path</span></div>';
+  h+='<div class="reshead"><span class="upname"><span class="fname">'+esc(name)+'</span>'+(S.fixed>0?'<span class="fixbadge" id="xlBadge">'+fixText(S.fixed)+'</span>':'')+'</span><button class="dl" id="dlbtn">'+tt("تحميل","Download")+' <span class="en">XML</span></button></div>'+
+    '<table><thead><tr><th>'+tt("حزمة الاختبار","Test pack")+'</th><th class="num">'+tt("اسبولات","Spools")+'</th>'+
+    (circuit?'<th class="num">'+tt("سابورتات","Supports")+'</th>':'<th class="num"><span class="en">Spool Name</span></th><th class="num"><span class="en">System Path</span></th>')+
+    '<th class="num">'+tt("إجمالي","Total")+'</th></tr></thead><tbody>';
   list.forEach(function(p){
-    h+='<tr><td class="circ">'+esc(p.pack)+'</td><td class="num">'+p.spools+'</td><td class="num">'+p.nSpool+'</td><td class="num">'+p.nPath+'</td><td class="num">'+p.conds.length+'</td></tr>';
+    h+='<tr><td class="circ">'+esc(p.pack)+'</td><td class="num">'+p.spools+'</td>'+
+      (circuit?'<td class="num">'+p.nPath+'</td>':'<td class="num">'+p.nSpool+'</td><td class="num">'+p.nPath+'</td>')+
+      '<td class="num">'+p.conds.length+'</td></tr>';
   });
-  h+='<tr><td><b>'+tt("الإجمالي","Total")+'</b></td><td class="num"><b>'+totSp+'</b></td><td class="num"><b>'+totNs+'</b></td><td class="num"><b>'+totNp+'</b></td><td class="num"><b>'+(totNs+totNp)+'</b></td></tr>';
+  h+='<tr><td><b>'+tt("الإجمالي","Total")+'</b></td><td class="num"><b>'+totSp+'</b></td>'+
+    (circuit?'<td class="num"><b>'+totNp+'</b></td>':'<td class="num"><b>'+totNs+'</b></td><td class="num"><b>'+totNp+'</b></td>')+
+    '<td class="num"><b>'+(totNs+totNp)+'</b></td></tr>';
   h+='</tbody></table>';
   $("summary").innerHTML=h;
   $("dlbtn").addEventListener("click",download);
 
   var notes=problemNotes(S.problems);
+  if(circuit&&circStats){
+    if(circStats.unresolved.length)notes.push('<li class="msg-err">'+circStats.unresolved.length+' '+tt("دائرة مش موجودة في Spool Dump، فمفيش لها مجموعة:","circuits not in the Spool Dump, so no set was written:")+' <span class="en">'+esc(circStats.unresolved.slice(0,8).join(", "))+(circStats.unresolved.length>8?" ...":"")+'</span></li>');
+    if(circStats.dup)notes.push('<li class="msg-warn">'+circStats.dup+" "+tt("رقم دائرة مكرر في الشيت اتجاهل","duplicate circuit numbers in the sheet ignored")+'</li>');
+    if(circStats.bad)notes.push('<li class="msg-warn">'+circStats.bad+" "+tt("سطر مش رقم دائرة اتجاهل","lines that are not circuit numbers ignored")+'</li>');
+  }
   if(S.skipped)notes.push('<li class="msg-warn">'+S.skipped+" "+tt("اسبول مكرر تم تجاهله","duplicate spools ignored")+'</li>');
   var splitLines=[];
   list.forEach(function(p){p.split.forEach(function(s){if(splitLines.indexOf(s)<0)splitLines.push(s)})});
@@ -712,28 +860,61 @@ async function run(file){
   $("src").textContent=tt("جارٍ القراءة…","Reading…");
   reset(); circuitMode=false;
   $("preview").classList.add("hidden");
-  var buf=[],cols=null;
+  $("bMissing").classList.add("hidden");
+  var buf=[],cols=null,mode=null,ccol=-1;
+  var circNames=[],circSeen={},circDup=0,circBad=0;
   var flushBuf=function(){var first=S.rows-buf.length+1;for(var j=0;j<buf.length;j++){if(!(cols.hdr&&j===0))addRow(buf[j],cols,first+j)}buf=[]};
+  /* a single column of circuit numbers: keep the order of the sheet, drop repeats */
+  var takeCircuits=function(rows){
+    for(var j=0;j<rows.length;j++){
+      var v=circuitOf(rows[j][ccol]);
+      if(!v)continue;
+      if(!looksCircuit(v)){circBad++;continue}
+      var k=v.toLowerCase();
+      if(circSeen[k]){circDup++;continue}
+      circSeen[k]=1;circNames.push(v);
+    }
+  };
+  var decide=function(){
+    cols=decideCols(buf);
+    if(cols){mode="cols";return}
+    ccol=circuitColOf(buf);
+    mode=ccol>=0?"circuit":"bad";
+  };
   try{
     S.kind=await tmReadRows(file,file.name,function(cells){
       var empty=true;
       for(var i=0;i<cells.length;i++){if(cells[i]!==undefined&&String(cells[i]).trim()!==""){empty=false;break}}
       if(empty)return false;
       S.rows++;
-      if(!cols){
+      if(!mode){
         buf.push(cells);
-        if(buf.length>=30){cols=decideCols(buf);if(!cols)return true;flushBuf()}
+        if(buf.length>=30){
+          decide();
+          if(mode==="cols")flushBuf();
+          else if(mode==="circuit"){takeCircuits(buf);buf=[]}
+          else return true;
+        }
         return false;
       }
-      addRow(cells,cols,S.rows);
+      if(mode==="cols")addRow(cells,cols,S.rows);
+      else takeCircuits([cells]);
       if(S.rows%5000===0)$("src").textContent=S.rows.toLocaleString()+" …";
       return false;
     });
-    if(!cols){
-      cols=buf.length?decideCols(buf):null;
-      if(cols)flushBuf();
+    if(!mode){
+      decide();
+      if(mode==="cols")flushBuf();
+      else if(mode==="circuit")takeCircuits(buf);
     }
-    if(!cols)throw new Error(tt("مش لاقي عمود Test Pack مع عمود Spool Name أو أعمدة Area و Line و Spool No.","Cannot find a Test Pack column with a Spool Name column, or Area, Line No and Spool No columns."));
+    if(mode==="circuit"){
+      if(!circNames.length)throw new Error(tt("الملف مفيهوش أرقام دواير.","The file has no circuit numbers."));
+      $("src").textContent=file.name+" — "+circNames.length+" "+tt("دائرة","circuits");
+      await runCircuits(circNames,{bad:circBad,dup:circDup});
+      if(xmlMode==="circuit")$("src").textContent=file.name+" — "+circPacks.length+" "+tt("دائرة","circuits")+" · "+spoolRef.name;
+      return;
+    }
+    if(!cols)throw new Error(tt("مش لاقي عمود Test Pack مع عمود Spool Name أو أعمدة Area و Line و Spool No — ولا عمود واحد فيه أرقام الدواير.","Cannot find a Test Pack column with a Spool Name column, or Area, Line No and Spool No columns — or a single column of circuit numbers."));
     if(!S.packs.size)throw new Error(tt("مفيش صفوف صالحة في الملف.","No usable rows in the file."));
     $("src").textContent=file.name+" — "+S.rows.toLocaleString()+" "+tt("صف","rows");
     render();
@@ -748,6 +929,16 @@ $("tpNum").addEventListener("keydown",function(e){if(e.key==="Enter")searchA()})
 $("tabA").addEventListener("click",function(){tab("A")});
 $("tabB").addEventListener("click",function(){tab("B")});
 if(location.hash==="#tabB")tab("B");else tab("A");
+/* the Navisworks view folder name: typed by the user, remembered on this device */
+(function(){
+  var el=$("vfName");if(!el)return;
+  try{var s=localStorage.getItem(VF_KEY);if(s)el.value=s}catch(e){}
+  if(!el.value)el.value=VF_DEFAULT;
+  var save=function(){try{localStorage.setItem(VF_KEY,tv(el.value)||VF_DEFAULT)}catch(e){}};
+  el.addEventListener("change",save);
+  el.addEventListener("blur",save);
+  el.addEventListener("input",function(){if(xmlMode==="circuit"&&circPacks&&circPacks.length)render()});
+})();
 TM.store.onchange(refreshA);refreshA();
 var zone=$("zone"),inp=$("xlIn");
 TM.dropInput(zone,inp);
@@ -770,12 +961,13 @@ function applyLang(){
   }
   var lb=document.getElementById("tm-lang-btn");
   if(lb)lb.textContent=L==="en"?"\u0639":"EN";
-  if(S&&S.packs&&S.packs.size)render();
+  if((S&&S.packs&&S.packs.size)||(xmlMode==="circuit"&&circPacks&&circPacks.length))render();
 }
 applyLang();
 var lb0=document.getElementById("tm-lang-btn");
 if(lb0){var nb=lb0.cloneNode(true);lb0.parentNode.replaceChild(nb,lb0);nb.addEventListener("click",function(){L=L==="en"?"ar":"en";try{localStorage.setItem("tm-lang",L)}catch(e){}applyLang()})}
-window.__tpTool={normSpool:normSpool,splitSpoolValue:splitSpoolValue,spoolNameFrom:spoolNameFrom,getBlob:function(){return blob},getName:function(){return name},getState:function(){return S},buildPacks:buildPacks};
+window.__tpTool={normSpool:normSpool,splitSpoolValue:splitSpoolValue,spoolNameFrom:spoolNameFrom,getBlob:function(){return blob},getName:function(){return name},getState:function(){return S},buildPacks:buildPacks,
+  runFile:run,runCircuits:runCircuits,getXml:function(){return lastXml},getMode:function(){return xmlMode},circuitColOf:circuitColOf,looksCircuit:looksCircuit};
 })();
 </script>
 </body>
