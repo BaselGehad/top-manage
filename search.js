@@ -24,17 +24,35 @@
     for (i = 0; i < cnt; i++) {
       if (u32(d, off) !== 0x02014b50) break;
       var meth = u16(d, off + 10), csz = u32(d, off + 20), nl = u16(d, off + 28), el = u16(d, off + 30), cl = u16(d, off + 32), lh = u32(d, off + 42);
-      var name = new TextDecoder().decode(d.subarray(off + 46, off + 46 + nl));
+      var name = new TextDecoder().decode(d.subarray(off + 46, off + 46 + nl)).replace(/^\/+/, "");
       files[name] = { meth: meth, csz: csz, lh: lh };
       off += 46 + nl + el + cl;
     }
+    var low = {}, kk;
+    for (kk in files) low[kk.toLowerCase()] = kk;
+    /* tolerate case, leading slashes, percent-encoding and parts stored under a folder */
+    function resolve(name) {
+      var q = String(name == null ? "" : name).replace(/^\/+/, "");
+      if (!q) return null;
+      if (files[q]) return q;
+      var lq = q.toLowerCase(), i2;
+      if (low[lq]) return low[lq];
+      try { var dec = decodeURIComponent(q); if (files[dec]) return dec; if (low[dec.toLowerCase()]) return low[dec.toLowerCase()]; } catch (er) {}
+      var parts = lq.split("/"), t, hit;
+      for (t = 1; t < parts.length; t++) {
+        var suf = parts.slice(t).join("/"); hit = null;
+        for (i2 in low) { if (i2 === suf || i2.slice(-(suf.length + 1)) === "/" + suf) { if (hit) { hit = null; break; } hit = low[i2]; } }
+        if (hit) return hit;
+      }
+      return null;
+    }
     function get(name) {
-      var f = files[name]; if (!f) return Promise.resolve(null);
-      var p = f.lh, dataStart = p + 30 + u16(d, p + 26) + u16(d, p + 28), raw = d.subarray(dataStart, dataStart + f.csz);
+      var r = resolve(name); if (!r) return Promise.resolve(null);
+      var f = files[r], p = f.lh, dataStart = p + 30 + u16(d, p + 26) + u16(d, p + 28), raw = d.subarray(dataStart, dataStart + f.csz);
       var pr = f.meth === 0 ? Promise.resolve(raw) : inflate(raw);
       return pr.then(function (b) { return new TextDecoder("utf-8").decode(b); });
     }
-    return { has: function (n) { return !!files[n]; }, get: get };
+    return { has: function (nm) { return !!resolve(nm); }, get: get, names: Object.keys(files), resolve: resolve };
   }
   function decodeXml(s) {
     return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
@@ -70,23 +88,73 @@
     }
     return rows;
   }
-  function readXlsx(buf) {
-    var z = unzip(buf), sst = [], names = [], targets = {};
-    return z.get("xl/sharedStrings.xml").then(function (x) {
+  function basePrefix(z) {
+    var ns = z.names, i;
+    for (i = 0; i < ns.length; i++) if (/^xl\/workbook\.xml$/i.test(ns[i])) return "";
+    for (i = 0; i < ns.length; i++) if (/\/xl\/workbook\.xml$/i.test(ns[i])) return ns[i].slice(0, ns[i].length - "xl/workbook.xml".length);
+    return null;
+  }
+  /* what is inside the zip: a real xlsb, an ods, or an xml workbook */
+  function zipKind(z) {
+    var bin = 0, xml = 0, ods = 0, i, n;
+    for (i = 0; i < z.names.length; i++) {
+      n = z.names[i].toLowerCase();
+      if (/(^|\/)xl\/workbook\.bin$/.test(n) || /(^|\/)xl\/worksheets\/[^\/]+\.bin$/.test(n)) bin++;
+      if (/(^|\/)xl\/workbook\.xml$/.test(n)) xml++;
+      if (n === "content.xml" || n === "mimetype") ods++;
+    }
+    if (bin) return "xlsb";
+    if (xml) return "xlsx";
+    if (ods) return "ods";
+    return "zip";
+  }
+  function joinPath(base, tg) {
+    var t = String(tg == null ? "" : tg).replace(/^\/+/, "");
+    return /^xl\//i.test(t) ? base + t : base + "xl/" + t;
+  }
+  function readXlsx(buf, z0) {
+    var z = z0 || unzip(buf), base = basePrefix(z);
+    if (base === null) return Promise.resolve(null); /* xlsb, ods or a zip that is not a workbook */
+    var sst = [], pos = [], targets = {};
+    return z.get(base + "xl/sharedStrings.xml").then(function (x) {
       if (x) { var re = /<si\b[^>]*>([\s\S]*?)<\/si>/g, m; while ((m = re.exec(x))) sst.push(texts(m[1])); }
-      return z.get("xl/_rels/workbook.xml.rels");
+      return z.get(base + "xl/_rels/workbook.xml.rels");
     }).then(function (x) {
-      if (x) { var re = /<Relationship\b[^>]*>/g, m; while ((m = re.exec(x))) { var id = /\bId="([^"]+)"/.exec(m[0]), tg = /\bTarget="([^"]+)"/.exec(m[0]); if (id && tg) targets[id[1]] = tg[1]; } }
-      return z.get("xl/workbook.xml");
+      if (x) { var re = /<Relationship\b[^>]*>/g, m; while ((m = re.exec(x))) { var id = /\bId="([^"]+)"/.exec(m[0]), tg = /\bTarget="([^"]+)"/.exec(m[0]); if (id && tg) targets[id[1]] = decodeXml(tg[1]); } }
+      return z.get(base + "xl/workbook.xml");
     }).then(function (x) {
       var re = /<sheet\b[^>]*>/g, m;
       while (x && (m = re.exec(x))) {
-        var nm = /\bname="([^"]*)"/.exec(m[0]), id = /\br:id="([^"]+)"/.exec(m[0]);
-        if (nm && id && targets[id[1]]) { var t = targets[id[1]].replace(/^\//, ""); names.push({ name: decodeXml(nm[1]), path: t.indexOf("xl/") === 0 ? t : "xl/" + t }); }
+        var nm = /\bname="([^"]*)"/.exec(m[0]), id = /\br:id="([^"]+)"/.exec(m[0]), tg = id && targets[id[1]] ? targets[id[1]] : "";
+        pos.push({ name: nm ? decodeXml(nm[1]) : "", path: tg ? joinPath(base, tg) : "" });
       }
+      /* whatever worksheet parts really exist, in workbook order */
+      var pre = (base + "xl/worksheets/").toLowerCase();
+      var loose = z.names.filter(function (k) {
+        var lk = k.toLowerCase();
+        return lk.indexOf(pre) === 0 && lk.slice(-4) === ".xml" && lk.indexOf("/", pre.length) < 0;
+      }).sort();
+      if (!pos.length) pos = loose.map(function (k, i) { return { name: "Sheet" + (i + 1), path: k }; });
+      pos.forEach(function (s, i) { if ((!s.path || !z.has(s.path)) && loose[i]) s.path = loose[i]; });
+      var used = {};
       var out = [], p = Promise.resolve();
-      names.forEach(function (s) { p = p.then(function () { return z.get(s.path); }).then(function (sx) { if (sx) out.push({ name: s.name, rows: parseSheet(sx, sst) }); }); });
-      return p.then(function () { return out; });
+      pos.forEach(function (s, i) {
+        var path = s.path; if (!path) return;
+        p = p.then(function () { return z.get(path); }).then(function (sx) {
+          if (sx) { used[z.resolve(path) || path] = 1; out.push({ name: s.name || ("Sheet" + (i + 1)), rows: parseSheet(sx, sst) }); }
+        });
+      });
+      /* any worksheet part nothing pointed at still gets read, so data is never silently dropped */
+      return p.then(function () {
+        var q = Promise.resolve();
+        loose.forEach(function (k) {
+          if (used[k]) return;
+          q = q.then(function () { return z.get(k); }).then(function (sx) {
+            if (sx) out.push({ name: k.split("/").pop().replace(/\.xml$/i, ""), rows: parseSheet(sx, sst) });
+          });
+        });
+        return q.then(function () { return out; });
+      });
     });
   }
   function parseCsv(text) {
@@ -126,20 +194,27 @@
   function viaSheetJs(buf) {
     return loadSheetJs().then(function (X) {
       var wb = X.read(new Uint8Array(buf), { type: "array", cellDates: false, dense: false });
-      return wb.SheetNames.map(function (nm) {
-        var ws = wb.Sheets[nm], orig = ws["!ref"] || "", fixed = "";
+      var out = [], missing = 0;
+      (wb.SheetNames || []).forEach(function (nm) {
+        var ws = wb.Sheets ? wb.Sheets[nm] : null;
+        if (!ws) { missing++; return; }
+        var orig = ws["!ref"] || "", fixed = "";
         function conv() {
           var rows = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "", blankrows: false });
           return rows.map(function (r) { return r.map(function (v) { return v == null ? "" : v; }); });
         }
         var rows = conv(), cells = -1;
+        if (!orig || rows.length === 0) {
         var rr = realRef(X, ws); cells = rr.cells;
         if (rr.cells && (rows.length === 0 || orig !== rr.ref)) {
           var big = rr.ref; ws["!ref"] = big; var rows2 = conv();
           if (rows2.length > rows.length) { rows = rows2; fixed = big; }
         }
-        return { name: nm, rows: rows, ref: orig, fixed: fixed, cells: cells };
+        }
+        out.push({ name: nm, rows: rows, ref: orig, fixed: fixed, cells: cells });
       });
+      if (!out.length) throw new Error(missing ? "no data part for " + missing + " listed sheet(s)" : "no sheets in workbook");
+      return out;
     });
   }
   function sniff(buf) {
@@ -157,14 +232,24 @@
     var p = file.arrayBuffer().then(function (buf) {
       var kind = sniff(buf); info.fmt = kind + (/\.[a-z0-9]+$/.test(low) ? " (" + low.split(".").pop() + ")" : "");
       if (kind === "zip") {
+        var z = null, zk = "zip";
+        try { z = unzip(buf); zk = zipKind(z); } catch (e) {}
+        info.kind = zk;
+        if (zk === "xlsb" || zk === "ods") {
+          return viaSheetJs(buf).then(function (s2) { info.how = zk; return s2; }, function (e) {
+            info.how = zk; info.err = String(e && e.message || e); return null;
+          });
+        }
         var native = null;
-        try { native = readXlsx(buf); } catch (e) { native = Promise.resolve([]); }
+        try { native = readXlsx(buf, z); } catch (e) { native = Promise.resolve(null); }
         return native.then(function (sh) {
-          if (totalRows(sh) > 0) { info.how = "xlsx"; return sh; }
-          info.how = "sheetjs"; return viaSheetJs(buf);
-        }, function () { info.how = "sheetjs"; return viaSheetJs(buf); });
+          if (sh && sh.length) { info.how = "xlsx"; return sh; }
+          return viaSheetJs(buf).then(function (s2) { info.how = "sheetjs"; return s2; }, function (e) {
+            info.how = "sheetjs"; info.err = String(e && e.message || e); return null;
+          });
+        });
       }
-      if (kind === "ole") { info.how = "sheetjs"; return viaSheetJs(buf); }
+      if (kind === "ole") { info.kind = "xls"; info.how = "sheetjs"; return viaSheetJs(buf); }
       var head = new TextDecoder("utf-8").decode(new Uint8Array(buf.slice(0, 400))).trim().toLowerCase();
       if (/^<(\?xml|html|!doctype|table|meta)/.test(head)) { info.how = "sheetjs-html"; return viaSheetJs(buf); }
       info.how = "csv";
