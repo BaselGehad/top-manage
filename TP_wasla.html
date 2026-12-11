@@ -193,7 +193,7 @@ function openPP(anchor,level){var kind=anchor.dataset.p,v=anchor.dataset.v;
  var el=document.createElement("div");el.className="pp"+(TOUCH?" sheet":"");el.style.zIndex=60+level;
  el.innerHTML=(TOUCH?'<div class="pp-h"><button type="button" class="pp-b" data-x="1">\u2190</button><button type="button" class="pp-o" data-o="1">'+T("فتح","Open")+' \u203A</button></div>':'')+ppHtml(kind,v);
  if(TOUCH&&!document.getElementById("ppb")){var bd=document.createElement("div");bd.id="ppb";bd.className="ppb";bd.onclick=function(){closePP()};document.body.appendChild(bd)}
- document.body.appendChild(el);PP[level]={el:el,k:kind+v,kind:kind,v:v};
+ document.body.appendChild(el);PP[level]={el:el,k:kind+v,kind:kind,v:v,anchor:anchor};
  if(!TOUCH){var r=anchor.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight,x=Math.max(8,Math.min(r.left,innerWidth-w-8)),y=r.bottom+4;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-4);
   if(level>0&&PP[level-1]){var pr=PP[level-1].el.getBoundingClientRect();x=pr.right+6;if(x+w>innerWidth-8)x=pr.left-w-6;if(x<8)x=Math.max(8,innerWidth-w-8);y=Math.max(8,Math.min(r.top,innerHeight-h-8))}
   el.style.left=x+"px";el.style.top=y+"px"}
@@ -202,11 +202,36 @@ function openPP(anchor,level){var kind=anchor.dataset.p,v=anchor.dataset.v;
  [].forEach.call(el.querySelectorAll("[data-p]"),function(e){bindAnchor(e,level+1)})}
 function bindAnchor(e,level){
  if(TOUCH){e.onclick=function(ev){ev.preventDefault();ev.stopPropagation();openPP(e,level)};return}
- e.onmouseenter=function(){clearTimeout(tmr);tmr=setTimeout(function(){openPP(e,level)},120)};
+ e._lvl=level;e.onmouseenter=function(){clearTimeout(tmr);tmr=setTimeout(function(){openPP(e,level)},120)};
  e.onclick=function(ev){ev.stopPropagation();setOnly(e.dataset.k||e.dataset.p,e.dataset.v)}}
 document.addEventListener("mouseover",function(ev){if(TOUCH||!PP.length)return;var inP=ev.target.closest&&ev.target.closest(".pp"),an=ev.target.closest&&ev.target.closest("[data-p]");
- if(inP||an){clearTimeout(tmr);if(inP){var lv=PP.map(function(p){return p.el}).indexOf(inP);if(lv>=0&&!an)tmr=setTimeout(function(){closePP(lv+1)},350)}return}
+ if(inP||an){clearTimeout(tmr);
+  if(inP){var lv=PP.map(function(p){return p.el}).indexOf(inP);if(lv>=0&&!an)tmr=setTimeout(function(){closePP(lv+1)},350)}
+  else tmr=setTimeout(function(){openPP(an,an._lvl||0)},120);
+  return}
  clearTimeout(tmr);tmr=setTimeout(function(){closePP()},250)});
+/* the popover sits over the rows below its anchor row, so the pointer moving down the list lands on
+   the popover and the next row is never entered. While the pointer is over the popover, look at the
+   row that is really underneath it and show that row - the popover stays where it is, so the pointer
+   cannot chase it from row to row. Links and rows inside the popover keep their own behaviour. */
+document.addEventListener("mousemove",function(ev){
+ if(TOUCH||PP.length!==1)return;
+ var tg=ev.target;
+ if(!tg||!tg.closest||!tg.closest(".pp"))return;
+ if(tg.closest("[data-p]")||tg.closest("a,button,input,select,textarea"))return;
+ var cur=PP[0],el=cur.el,vis=el.style.visibility;
+ el.style.visibility="hidden";
+ var under=document.elementFromPoint(ev.clientX,ev.clientY);
+ el.style.visibility=vis;
+ var row=under&&under.closest?under.closest("[data-p]"):null;
+ if(!row||row===cur.anchor)return;
+ var kind=row.dataset.p,v=row.dataset.v;
+ if(cur.k===kind+v){cur.anchor=row;return}
+ clearTimeout(tmr);closePP(1);
+ el.innerHTML=ppHtml(kind,v);
+ cur.k=kind+v;cur.kind=kind;cur.v=v;cur.anchor=row;
+ [].forEach.call(el.querySelectorAll("[data-p]"),function(e){bindAnchor(e,1)});
+});
 function bindGo(){var o=$("out");
  [].forEach.call(o.querySelectorAll("[data-p]"),function(e){bindAnchor(e,0)});
  [].forEach.call(o.querySelectorAll("[data-k]:not([data-p])"),function(e){e.onclick=function(){setOnly(e.dataset.k,e.dataset.v)}})}
